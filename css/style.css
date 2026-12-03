@@ -50,3 +50,7 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 /* Ikon hadiah yang diunggah */
 .pl span img{display:block;width:54px;height:54px;object-fit:contain;border-radius:10px}
 .lc input[type=file]{padding:8px;background:rgba(255,255,255,.06)}
+
+.rs{overflow-wrap:anywhere}.rs .rn{font-size:clamp(1.5rem,5vw,2.4rem);line-height:1.15;margin:.35rem 0}.rs .rk{margin:.2rem 0 .4rem}.rs .rk small{display:block;color:var(--m);letter-spacing:.12em}.rs .rk b{font-size:clamp(1.4rem,4.5vw,2.2rem);letter-spacing:.08em;color:#ffc83d}#hl li{overflow-wrap:anywhere}
+
+.rs{overflow-wrap:break-word;word-break:normal}.rs .rn{font-size:clamp(1.15rem,4.2vw,2rem)}.rs .rk b{font-size:clamp(1.3rem,4.6vw,2.1rem)}

@@ -1,6 +1,6 @@
 /* ===== PENGATURAN: ganti akun & jam scan di sini ===== */
-// PIC: username bebas (isi nama PIC), password wajib sesuai. Panitia: username & password tetap.
-const USERS=[{u:'*',p:'LeadGV26',r:'pic'},{u:'Committee',p:'Gatver26',r:'panitia'}];
+// Username/password sekarang diatur di server (Vercel > Environment Variables: PIC_PASSWORD, PANITIA_PASSWORD).
+// SC di bawah hanya untuk tampilan; jam scan sebenarnya dicek server (SCAN_START / SCAN_END, default sama).
 const SC={start:'06:00',end:'08:00'}; // jam scan PIC (WIB)
 /* ===================================================== */
 const K='gv26',$=id=>document.getElementById(id),esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])),sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -21,7 +21,8 @@ S=S||{people:[],prizes:[
 {id:12,nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kuota:1,img:'🍚',min:1,max:null},
 {id:13,nama:'VOUCHER ALFAMART',merk:'ALFA MART',kuota:1,img:'🎫',min:null,max:null}
 ]};
-const save=()=>localStorage.setItem(K,JSON.stringify(S));
+S.people=[];S.stats=null;S.loaded=false;
+const save=()=>localStorage.setItem(K,JSON.stringify({prizes:S.prizes}));
 let U=null;try{U=JSON.parse(sessionStorage.gv)}catch{}
 let V=U?(U.r=='pic'?'scan':'draw'):'home',busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='';
 const wib=(d=new Date())=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p};
@@ -31,32 +32,49 @@ const cur=()=>S.prizes.find(x=>x.id==pz),left=p=>p.kuota-S.people.filter(x=>x.wi
 const giftIcon=x=>String(x.img||'🎁').startsWith('data:image/')?`<img src="${x.img}" alt="Ikon hadiah" style="width:54px;height:54px;object-fit:contain;border-radius:10px">`:esc(x.img||'🎁');
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3200)};
 const go=v=>{V=v;render()};
-const out=()=>{sessionStorage.clear();U=null;V='home';render()};
+async function api(action,data){let r;try{r=await fetch('/api/gv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:U&&U.t,...data})})}catch{throw Error('Tidak bisa terhubung ke server. Periksa internet.')}
+let j={};try{j=await r.json()}catch{}
+if(r.status==401&&U&&action!='login'){out();toast('Sesi berakhir, silakan login lagi');throw Error('Sesi berakhir')}
+if(!r.ok)throw Error(j.error||'Server error '+r.status);return j}
+let syncErr=false;
+async function refresh(){if(!U)return;try{if(U.r=='panitia'){S.people=(await api('list')).people}else{S.stats=await api('stats')}syncErr=false;const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
+const cnt=()=>U&&U.r=='pic'?{in:(S.stats||{}).scanned||0,total:(S.stats||{}).total||0}:{in:S.people.filter(x=>x.in).length,total:S.people.length};
+const histHtml=()=>U&&U.r=='panitia'?S.people.filter(x=>x.in&&x.inAt).sort((a,b)=>Date.parse(b.inAt)-Date.parse(a.inAt)).slice(0,30).map(x=>`<li><span>${esc(x.nama)} · ${esc(x.nik)}</span><span style="color:#2de2a6">●</span></li>`).join(''):H.join('');
+const whT=W=>`<table><tr><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.slice(0,5).map(rowH).join('')||'<tr><td colspan=5 class="m">Belum ada pemenang.</td></tr>'}</table>`;
+const hasilT=W=>`<table><tr><th>No</th><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`).join('')||'<tr><td colspan=6 class="m">Belum ada pemenang.</td></tr>'}</table>`;
+function paint(){if(!U)return;const c=cnt(),W=S.people.filter(x=>x.win).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+if(V=='scan'){if($('cn'))$('cn').textContent=c.in;if($('ct'))$('ct').textContent=c.total;if($('hl'))$('hl').innerHTML=histHtml()}
+else if(V=='draw'){if($('s1')){$('s1').textContent=S.people.length;$('s2').textContent=W.length;$('wh').innerHTML=whT(W)}}
+else if(V=='data'){if($('hw'))$('hw').innerHTML=hasilT(W.slice().reverse());if($('pl'))fl()}}
+setInterval(()=>{if(U&&!busy&&document.visibilityState=='visible')refresh()},12000);
+const out=()=>{sessionStorage.clear();U=null;V='home';H=[];S.people=[];S.stats=null;S.loaded=false;renderView()};
 
 function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
-function render(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():dataV())+'</div>'}
+function render(){renderView();refresh()}
+function renderView(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():dataV())+'</div>'}
 
 /* ---------- Login ---------- */
 function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p>
 <div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p><button class="btn g" onclick="lg('pic')">Scan Sekarang</button></div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p><button class="btn g" onclick="lg('panitia')">Masuk sebagai Panitia</button></div></div></div>`}
 function lg(g){gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
-function dl(e){e.preventDefault();const nm=$('lu').value.trim(),f=USERS.find(x=>(x.u=='*'||x.u.toLowerCase()==nm.toLowerCase())&&x.p==$('lp').value);
-if(!f){$('le').textContent='Username atau password salah';$('lp').select();return false}
-if(f.r!=gate){$('le').textContent='Akun ini bukan akun '+(gate=='pic'?'PIC':'Panitia')+'. Gunakan gate yang sesuai.';return false}
-U={u:f.u=='*'?nm:f.u,r:f.r};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=f.r=='pic'?'scan':'draw';render();return false}
+async function dl(e){e.preventDefault();const nm=$('lu').value.trim(),pw=$('lp').value;$('le').textContent='Memeriksa...';
+try{const r=await api('login',{gate,username:nm,password:pw});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':'draw';S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
 
 /* ---------- Undian ---------- */
 const rowH=x=>`<tr><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`;
 function drawV(){const P=S.prizes;if(!P.find(x=>x.id==pz))pz=(P.find(x=>left(x)>0)||P[0]||{}).id;const c=cur(),W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?1:-1);
-return hdr('draw')+`<div class="dash"><div class="st"><small>Total Peserta</small><b>${S.people.length}</b></div><div class="st"><small>Pemenang</small><b>${W.length}</b></div><div class="st"><small>Hadiah Dipilih</small><b class="g">${c?esc(c.nama):'-'}</b></div><button class="btn p" onclick="rst('all')">Reset<br>Keseluruhan</button><button class="btn r" onclick="rst('db')">Hapus<br>Database</button></div>
+return hdr('draw')+`<div class="dash"><div class="st"><small>Total Peserta</small><b id="s1">${S.people.length}</b></div><div class="st"><small>Pemenang</small><b id="s2">${W.length}</b></div><div class="st"><small>Hadiah Dipilih</small><b class="g">${c?esc(c.nama):'-'}</b></div><button class="btn p" onclick="rst('all')">Reset<br>Keseluruhan</button><button class="btn r" onclick="rst('db')">Hapus<br>Database</button></div>
 <div class="two"><div class="card"><h3>Pilih Hadiah Doorprize</h3><div class="car"><button class="ar" onclick="sc(-1)">‹</button><div id="pr" class="pr">${P.map(x=>`<button class="pz${x.id==pz?' on':''}" onclick="pk(${x.id})"><span>${giftIcon(x)}</span><b>${esc(x.nama)}</b>${left(x)>0?'':'<small>Kuota terpenuhi</small>'}</button>`).join('')||'<p class="m">Belum ada hadiah. Tambahkan di Hasil &amp; Data.</p>'}</div><button class="ar" onclick="sc(1)">›</button></div><p class="c"><button class="btn g xl" onclick="draw()" ${c&&left(c)>0?'':'disabled'}>Mulai Pengundian</button></p></div>
-<div class="card"><div class="ph"><h3>Riwayat Pemenang <small>(Terbaru)</small></h3><a onclick="go('data')">Lihat Semua →</a></div><div class="tw"><table><tr><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.slice(0,5).map(rowH).join('')||'<tr><td colspan=5 class="m">Belum ada pemenang.</td></tr>'}</table></div></div></div>`}
+<div class="card"><div class="ph"><h3>Riwayat Pemenang <small>(Terbaru)</small></h3><a onclick="go('data')">Lihat Semua →</a></div><div class="tw" id="wh">${whT(W)}</div></div></div>`}
 const pk=id=>{pz=id;render()},sc=d=>$('pr').scrollBy({left:d*240,behavior:'smooth'});
 
 async function draw(){const p=cur();if(busy||!p)return;if(left(p)<=0)return toast('Kuota hadiah ini sudah terpenuhi');
-const pool=S.people.filter(x=>x.in&&!x.win&&eligibleForPrize(x,p));
-if(!pool.length)return toast('Tidak ada peserta (sudah scan) yang memenuhi syarat');
-busy=true;const w=pool[rn(pool.length)];w.win=true;w.at=new Date().toISOString();w.pid=p.id;save(); // pemenang dipilih acak aman (crypto)
+busy=true;let w=null,pool=[];
+try{for(let t=0;t<4&&!w;t++){await refresh();pool=S.people.filter(x=>x.in&&!x.win&&eligibleForPrize(x,p));
+if(!pool.length){busy=false;return toast('Tidak ada peserta (sudah scan) yang memenuhi syarat')}
+if(left(p)<=0){busy=false;return toast('Kuota hadiah ini sudah terpenuhi')}
+const c=pool[rn(pool.length)];try{const r=await api('win',{bc:c.bc,pid:p.id});c.win=true;c.at=r.person.at;c.pid=p.id;w=c}catch(e){if(e.message!=='CONFLICT')throw e}}
+if(!w){busy=false;return toast('Gagal memilih pemenang, coba lagi')}}catch(e){busy=false;return toast(e.message)}
 const n=w.nik.length,o=$('ov');o.className='ov show';
 o.innerHTML=`<div class="si"><h2>Pengundian Sedang Berlangsung...</h2><div class="sg"><div><div class="tiles" id="tl">${'<span class="q">?</span>'.repeat(n)}</div><div class="note" id="nt"></div></div><div class="sr">👑<br><div class="big dim" id="bn">????</div><div class="bd" id="bd" hidden></div></div></div><div class="bar"><i id="pb"></i></div></div>`;
 const t0=Date.now(),SH=5000,RV=5000,sec=ms=>Math.max(0,Math.ceil(ms/1000));
@@ -77,15 +95,22 @@ function confetti(ms){const c=$('cf');c.width=innerWidth;c.height=innerHeight;co
 /* ---------- Scan (Gate PIC) ---------- */
 function scanV(){const pic=U.r=='pic';
 return hdr('scan')+`<h2 class="gt">${pic?'Gate PIC':'Scan Peserta'}</h2><div class="two" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)"><div class="card"><div class="cam"><div id="reader"></div><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><div id="idle" class="idle">📷<p>Arahkan kamera ke barcode peserta</p></div></div><p class="c"><button class="btn g" id="cb" onclick="tg()">Nyalakan kamera</button></p>${pic?'':'<form class="row" onsubmit="return mn(event)"><input id="mc" placeholder="Input manual / alat scan, lalu Enter" inputmode="numeric" autocomplete="off"><button class="btn">Kirim</button></form>'}</div>
-<div><div class="card"><b>🕒 Waktu Scan</b><div class="bt">${pic?SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB':'Tanpa batas waktu'}</div><p class="m" style="margin:.4rem 0">✓ Scan hanya sekali untuk setiap barcode</p><p class="m" style="margin:.4rem 0;font-size:.88rem">Sudah scan <b id="cn" style="color:#fff">${S.people.filter(x=>x.in).length}</b> dari <b style="color:#fff">${S.people.length}</b> peserta</p></div><div class="card"><div id="rs" class="rs">Belum ada scan. Arahkan kamera ke barcode peserta.</div><h3>Riwayat scan</h3><ul id="hl">${H.map(h=>h).join('')}</ul></div></div></div>`}
-function show(k,t,nm,d){$('rs').className='rs '+k;$('rs').innerHTML=`<span>${esc(t)}</span>${nm?'<b>'+esc(nm)+'</b>':''}<span class="m">${esc(d||'')}</span>`}
-function sub(code){code=String(code).trim();if(!code||(code==lc&&Date.now()-lt<3000))return;lc=code;lt=Date.now();
+<div><div class="card"><b>🕒 Waktu Scan</b><div class="bt">${pic?SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB':'Tanpa batas waktu'}</div><p class="m" style="margin:.4rem 0">✓ Scan hanya sekali untuk setiap barcode</p><p class="m" style="margin:.4rem 0;font-size:.88rem">Sudah scan <b id="cn" style="color:#fff">${cnt().in}</b> dari <b id="ct" style="color:#fff">${cnt().total}</b> peserta</p></div><div class="card"><div id="rs" class="rs">Belum ada scan. Arahkan kamera ke barcode peserta.</div><h3>Riwayat scan</h3>${pic?'':`<p><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button></p>`}<ul id="hl">${histHtml()}</ul></div></div></div>`}
+function show(k,t,nm,d,nik){$('rs').className='rs '+k;$('rs').innerHTML=`<span>${({ok:'✅ ',dup:'⚠️ ',wait:'⏳ '})[k]||'❌ '}${esc(t)}</span>${nm?'<b class="rn">'+esc(nm)+'</b>':''}${nik?'<div class="rk"><small>NIK</small><b class="mo">'+esc(nik)+'</b></div>':''}<span class="m">${esc(d||'')}</span>`}
+// Isi barcode bisa "NIK,Nama" -> ambil NIK (bagian pertama sebelum , ; | tab)
+const nikFromCode=c=>String(c).split(/[,;|\t\n]/)[0].trim();
+async function sub(code){code=String(code).trim();if(!code||(code==lc&&Date.now()-lt<3000))return;lc=code;lt=Date.now();
 if(U.r=='pic'&&!isOpen()){stopCam();return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`)}
-const p=S.people.find(x=>x.bc==code),hi=(t,c)=>{H.unshift(`<li><span>${esc(t)}</span><span style="color:${c}">●</span></li>`);H=H.slice(0,30);$('hl').innerHTML=H.join('')};
-if(!p){show('bad','Barcode tidak terdaftar','','Kode: '+code);return hi(code+' (tidak ada)','#ff5470')}
-if(p.in){show('dup','Sudah pernah di-scan',p.nama,`No. undian ${p.bc} | NIK ${p.nik} | ${fT(p.inAt)}`);return hi(p.nama+' (duplikat)','#ffb020')}
-p.in=true;p.inAt=new Date().toISOString();p.by=U.u;save();$('cn').textContent=S.people.filter(x=>x.in).length;
-show('ok','Check-in berhasil',p.nama,`No. undian ${p.bc} | NIK ${p.nik}`);hi(p.nama+' ('+p.bc+')','#2de2a6')}
+const key=nikFromCode(code);show('wait','Memeriksa...','',key);
+try{const r=await api('checkin',{code});
+if(r.status=='closed'){stopCam();return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`)}
+if(r.status=='none')return show('bad','Barcode tidak terdaftar','','NIK terbaca: '+key);
+const p=r.person;
+if(r.status=='dup')return show('dup','Sudah pernah di-scan',p.nama,`Scan pertama ${fT(p.inAt)}`,p.nik);
+const L=S.people.find(x=>x.bc==p.bc);if(L){L.in=true;L.inAt=p.inAt;L.by=p.by}
+if(U.r=='pic'){H.unshift(`<li><span>${esc(p.nama)} · ${esc(p.nik)}</span><span style="color:#2de2a6">●</span></li>`);H=H.slice(0,30);if(S.stats)S.stats.scanned++}
+show('ok','Check-in berhasil',p.nama,'',p.nik);paint()}
+catch(err){lc='';show('bad','Gagal terhubung ke server','',err.message)}}
 const mn=e=>{e.preventDefault();sub($('mc').value);$('mc').value='';return false};
 async function tg(){if(camOn)return stopCam();if(typeof Html5Qrcode=='undefined')return toast('Library kamera gagal dimuat. Periksa koneksi internet.');
 if(U.r=='pic'&&!isOpen())return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`);
@@ -97,15 +122,15 @@ function plist(){const L=(q?S.people.filter(x=>(x.nama+' '+x.nik+' '+x.bc+' '+(x
 return`<table><tr><th>No</th><th>No. undian</th><th>Nama</th><th>NIK</th><th>Category</th><th>Masa Kerja</th><th>Kategori Hadiah</th><th>Scan</th><th>Menang</th></tr>${L.map((x,i)=>`<tr><td class="mo">${i+1}</td><td class="mo">${esc(x.bc)}</td><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(x.category||'-')}</td><td>${Number(x.mk||0).toFixed(2)} thn</td><td>${giftEligibility(x).kategori}</td><td>${x.in?'Ya':'-'}</td><td>${x.win?'Ya':'-'}</td></tr>`).join('')||'<tr><td colspan=9 class="m">Tidak ada data.</td></tr>'}</table>`}
 const fl=()=>$('pl').innerHTML=plist();
 function dataV(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);
-return hdr('data')+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp()">⬇ Export Excel</button><button class="btn" onclick="rst('win')">Reset</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><div class="tw"><table><tr><th>No</th><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`).join('')||'<tr><td colspan=6 class="m">Belum ada pemenang.</td></tr>'}</table></div><p class="m">Tanggal dan jam dalam WIB.</p></div>
+return hdr('data')+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp()">⬇ Export Excel</button><button class="btn" onclick="rst('win')">Reset Pemenang</button><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><div class="tw" id="hw">${hasilT(W)}</div><p class="m">Tanggal dan jam dalam WIB.</p></div>
 <div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Hadiah</h3>${S.prizes.map(x=>`<div class="pl"><span>${giftIcon(x)}</span><div><b>${esc(x.nama)}</b><br><small class="m">${esc(x.merk||'')}</small><br><small class="m">Terundi ${S.people.filter(y=>y.win&&y.pid==x.id).length} dari ${x.kuota}</small></div><button class="btn" onclick="ep(${x.id})">Edit</button><button class="btn r" onclick="dp(${x.id})">Hapus</button></div>`).join('')||'<p class="m">Belum ada hadiah.</p>'}
 <form class="fg" onsubmit="return ap(event)"><div class="f"><label>Nama hadiah</label><input id="pn" maxlength="60" required placeholder="mis. Headphone"></div><div class="f"><label>Merek / tipe barang</label><input id="pmerk" maxlength="120" placeholder="Merek / tipe hadiah"></div><div><label>Jumlah</label><input id="pk" type="number" min="1" value="1" required></div><div><label>Ikon</label><select id="pi">${['📱','🚲','📺','💻','🎧','🎫','🧊','🎁'].map(e=>`<option>${e}</option>`).join('')}</select><input id="pimg" type="file" accept="image/*" style="margin-top:6px" onchange="readPrizeImage(this,'new')"><small class="m">Opsional: unggah foto ikon hadiah</small></div><div><label>Masa kerja min (tahun, opsional)</label><input id="pmin" type="number" step=".5" min="0"></div><div><label>Masa kerja maks (opsional)</label><input id="pmax" type="number" step=".5" min="0"></div><div class="f"><button class="btn g">Tambah hadiah</button></div></form></div>
 <div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Kategori 1 ditentukan dari Category = Permanent; kategori 2 dari masa kerja minimal 1 tahun; kategori 3 untuk seluruh peserta yang lolos syarat impor.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
 <div class="card"><h3>Peserta</h3><input placeholder="Cari nama, NIK, atau nomor undian" value="${esc(q)}" oninput="q=this.value;fl()"><div class="tw" id="pl" style="margin-top:12px">${plist()}</div></div>`}
-function clearExcelData(){if(!S.people.length)return toast('Data peserta sudah kosong.');const t=prompt('Tindakan ini menghapus seluruh data peserta hasil impor Excel maupun data demo. Data hadiah tetap tersimpan.\nKetik HAPUS DATA EXCEL untuk melanjutkan:');if(t!=='HAPUS DATA EXCEL')return t!==null&&toast('Dibatalkan: kata konfirmasi tidak sesuai');S.people=[];q='';save();render();toast('Seluruh data peserta berhasil dihapus.')}
-function rst(k){const w={win:'RESET',all:'RESET SEMUA',db:'HAPUS'}[k],m={win:'Menghapus semua pemenang (status scan tetap).',all:'Menghapus semua pemenang DAN status scan.',db:'MENGHAPUS PERMANEN seluruh data peserta.'}[k],t=prompt(m+'\nKetik '+w+' untuk melanjutkan:');
+async function clearExcelData(){if(!S.people.length)return toast('Data peserta sudah kosong.');const t=prompt('Tindakan ini menghapus seluruh data peserta hasil impor Excel maupun data demo. Data hadiah tetap tersimpan.\nKetik HAPUS DATA EXCEL untuk melanjutkan:');if(t!=='HAPUS DATA EXCEL')return t!==null&&toast('Dibatalkan: kata konfirmasi tidak sesuai');q='';try{await api('reset',{kind:'db'});await refresh();renderView();toast('Seluruh data peserta berhasil dihapus.')}catch(e){toast(e.message)}}
+async function rst(k){const w={win:'RESET',scan:'HAPUS SCAN',all:'RESET SEMUA',db:'HAPUS'}[k],m={win:'Menghapus semua pemenang (status scan tetap).',scan:'Menghapus RIWAYAT SCAN semua peserta (pemenang tetap tersimpan).',all:'Menghapus semua pemenang DAN status scan.',db:'MENGHAPUS PERMANEN seluruh data peserta di database online.'}[k],t=prompt(m+'\nKetik '+w+' untuk melanjutkan:');
 if(t!==w)return t!==null&&toast('Dibatalkan: kata konfirmasi tidak sesuai');
-if(k=='db')S.people=[];else S.people.forEach(x=>{x.win=false;x.at=x.pid=null;if(k=='all'){x.in=false;x.inAt=null}});save();render();toast('Selesai')}
+try{await api('reset',{kind:k});H=[];await refresh();renderView();toast('Selesai')}catch(e){toast(e.message)}}
 function exp(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);if(!W.length)return toast('Belum ada pemenang');
 const h='<table border="1"><tr><th>No</th><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Jam</th></tr>'+W.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td style="mso-number-format:'\\@'">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td>${fT(x.at)}</td></tr>`).join('')+'</table>';
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<meta charset="utf-8">'+h],{type:'application/vnd.ms-excel'}));a.download='pemenang-gathering-versigent-2026.xls';a.click()}
@@ -168,6 +193,7 @@ function ap(e){e.preventDefault();const mn=$('pmin').value,mx=$('pmax').value;S.
 function ep(id){const p=S.prizes.find(x=>x.id==id);if(!p)return;pendingPrizeImage='';const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return savePrizeEdit(event,${id})"><h2>Edit Hadiah</h2><label>Nama hadiah</label><input id="enama" maxlength="80" required value="${esc(p.nama)}"><label>Merek / tipe barang</label><input id="emerk" maxlength="120" value="${esc(p.merk||'')}"><label>Jumlah / kuota</label><input id="ekuota" type="number" min="1" required value="${p.kuota}"><label>Masa kerja minimum (tahun)</label><input id="emin" type="number" min="0" step=".1" value="${p.min??''}"><label>Masa kerja maksimum (opsional)</label><input id="emax" type="number" min="0" step=".1" value="${p.max??''}"><label>Foto ikon hadiah (opsional)</label><input type="file" accept="image/*" onchange="readPrizeImage(this,'edit')"><p class="m">${String(p.img||'').startsWith('data:image/')?'Foto ikon sudah tersimpan.':`Ikon saat ini: ${esc(p.img||'🎁')}`}</p><button class="btn g">Simpan Perubahan</button><button type="button" class="btn" onclick="$ ('ov').className='ov';render()">Batal</button></form>`;}
 function savePrizeEdit(e,id){e.preventDefault();const p=S.prizes.find(x=>x.id==id);if(!p)return false;const mn=$('emin').value,mx=$('emax').value;p.nama=$('enama').value.trim();p.merk=$('emerk').value.trim();p.kuota=Math.max(1,parseInt($('ekuota').value)||1);p.min=mn===''?null:Number(mn);p.max=mx===''?null:Number(mx);if(p.min!==null&&p.max!==null&&p.max<=p.min)return toast('Masa kerja maksimum harus lebih besar dari minimum.');if(pendingPrizeImage)p.img=pendingPrizeImage;const gr=typeof GIFT_RULES!=='undefined'?GIFT_RULES.find(g=>Number(g.no)===Number(id)):null;if(gr){gr.nama=p.nama;gr.merk=p.merk||'-';gr.kategori=p.min!==null&&p.min>3?'Kategori 1':p.min!==null&&p.min>=1?'Kategori 2':'Kategori 3';gr.syarat=gr.kategori==='Kategori 1'?'Masa kerja di atas 3 tahun':gr.kategori==='Kategori 2'?'Masa kerja minimal 1 tahun':'Semua karyawan'}pendingPrizeImage='';save();$('ov').className='ov';render();toast('Hadiah berhasil diperbarui');return false}
 function dp(id){if(S.people.some(x=>x.win&&x.pid==id))return toast('Hadiah ini sudah punya pemenang. Reset undian dulu.');if(!confirm('Hapus hadiah ini?'))return;S.prizes=S.prizes.filter(x=>x.id!=id);save();render()}
+async function uploadPeople(list){toast('Mengunggah '+list.length+' peserta ke database...');for(let i=0;i<list.length;i+=400)await api('import',{first:i==0,rows:list.slice(i,i+400)});await refresh();renderView()}
 function normHead(v){return String(v??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')}
 function pickCol(headers,aliases){return headers.findIndex(h=>aliases.includes(normHead(h)))}
 function findImportHeader(rows){
@@ -185,7 +211,7 @@ function tenureFromDate(v){if(v===undefined||v===null||v==='')return null;let d;
 function isActiveStatus(v){return normHead(v)==='aktif'}
 function isEmployeeType(v){return normHead(v)==='employee'}
 function parseServiceYear(v){if(v===undefined||v===null||String(v).trim()==='')return null;if(typeof v==='number'&&Number.isFinite(v))return v>=0?v:null;const z=String(v).trim().toLowerCase().replace(/,/g,'.');let m=z.match(/(-?\d+(?:\.\d+)?)\s*(?:year|years|yr|yrs|thn|tahun)\s*(?:(\d+(?:\.\d+)?)\s*(?:month|months|mo|mos|bulan))?/);if(m)return Math.max(0,Number(m[1])+(Number(m[2]||0)/12));m=z.match(/^(\d+(?:\.\d+)?)$/);return m?Number(m[1]):null}
-function importRows(rows){
+async function importRows(rows){
  if(!rows.length)throw Error('Sheet tidak memiliki data.');
  const found=findImportHeader(rows);
  if(!found)throw Error('Header Excel tidak terbaca. Pastikan terdapat kolom Nama, Employee, Status, Category, dan Service Year atau Join Date Actual.');
@@ -220,10 +246,10 @@ function importRows(rows){
   incoming.push({bc,nama,nik,mk:Number(mk.toFixed(2)),joinDate,employmentStatus,category,dept:ix.dept>=0?String(row[ix.dept]??'').trim():'',in:false,inAt:null,win:false,at:null,pid:null});
  }
  if(!incoming.length)throw Error(`Tidak ada peserta valid. ${skippedNonEmployee} baris bukan Employee, ${skippedNonActive} baris status bukan Aktif, dan ${skippedNoNik} baris tanpa NIK dilewati. Pastikan Category berisi Permanent, Permanent Salaried, atau Contract.`);
- S.people=incoming;save();render();toast(`${incoming.length} Employee Aktif berhasil diimpor; ${skippedNonEmployee} bukan Employee, ${skippedNonActive} bukan Aktif, ${skippedNoNik} tanpa NIK, dan ${skipped} total baris dilewati.`)
+ await uploadPeople(incoming);toast(`${incoming.length} Employee Aktif berhasil diimpor; ${skippedNonEmployee} bukan Employee, ${skippedNonActive} bukan Aktif, ${skippedNoNik} tanpa NIK, dan ${skipped} total baris dilewati.`)
 }
 function loadXLSX(){return typeof XLSX!=='undefined'?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Library Excel gagal dimuat. Periksa koneksi internet.'));document.head.appendChild(s)})}
-function imp(i){const f=i.files[0];if(!f)return;if(!/\.csv$|\.txt$/i.test(f.name)&&typeof XLSX==='undefined'){loadXLSX().then(()=>imp(i)).catch(err=>{toast(err.message);i.value=''});return}const r=new FileReader();r.onload=()=>{try{let rows;if(/\.csv$|\.txt$/i.test(f.name)){const text=r.result.replace(/^\ufeff/,'');const lines=text.split(/\r?\n/).filter(x=>x.trim());rows=lines.map(line=>{const sep=line.includes('\t')?'\t':line.includes(';')?';':',';return line.split(sep).map(x=>x.trim().replace(/^"|"$/g,''))})}else{if(typeof XLSX==='undefined')throw Error('Library Excel belum termuat. Periksa koneksi internet.');const wb=XLSX.read(r.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})}if(S.people.length&&!confirm('Impor akan mengganti daftar karyawan yang saat ini tersimpan. Lanjutkan?'))return;importRows(rows)}catch(err){toast(err.message||'Gagal membaca file.')}finally{i.value=''}};if(/\.csv$|\.txt$/i.test(f.name))r.readAsText(f);else r.readAsArrayBuffer(f)}
+function imp(i){const f=i.files[0];if(!f)return;if(!/\.csv$|\.txt$/i.test(f.name)&&typeof XLSX==='undefined'){loadXLSX().then(()=>imp(i)).catch(err=>{toast(err.message);i.value=''});return}const r=new FileReader();r.onload=()=>{try{let rows;if(/\.csv$|\.txt$/i.test(f.name)){const text=r.result.replace(/^\ufeff/,'');const lines=text.split(/\r?\n/).filter(x=>x.trim());rows=lines.map(line=>{const sep=line.includes('\t')?'\t':line.includes(';')?';':',';return line.split(sep).map(x=>x.trim().replace(/^"|"$/g,''))})}else{if(typeof XLSX==='undefined')throw Error('Library Excel belum termuat. Periksa koneksi internet.');const wb=XLSX.read(r.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})}if(S.people.length&&!confirm('Impor akan mengganti daftar karyawan yang saat ini tersimpan. Lanjutkan?'))return;return importRows(rows).catch(err=>toast(err.message||'Gagal mengimpor.'))}catch(err){toast(err.message||'Gagal membaca file.')}finally{i.value=''}};if(/\.csv$|\.txt$/i.test(f.name))r.readAsText(f);else r.readAsArrayBuffer(f)}
 function demo(){if(S.people.length&&!confirm('Ganti data peserta yang ada dengan data demo?'))return;const A=['Budi','Siti','Agus','Intan','Rizky','Wulan','Bayu','Dewi','Ahmad','Putri'],B=['Santoso','Rahayu','Wijaya','Nugroho','Pratama','Kusuma','Utami','Setiawan'];
-S.people=Array.from({length:300},(_,i)=>({bc:String(i+1).padStart(4,'0'),nama:A[rn(10)]+' '+B[rn(8)],nik:String(100000+rn(900000)),mk:rn(48)/2,category:rn(2)?'Permanent':'Contract',employmentStatus:'Aktif',in:i<240,inAt:i<240?new Date().toISOString():null}));save();render()}
+uploadPeople(Array.from({length:300},(_,i)=>({bc:String(i+1).padStart(4,'0'),nama:A[rn(10)]+' '+B[rn(8)],nik:String(100000+rn(900000)),mk:rn(48)/2,category:rn(2)?'Permanent':'Contract',employmentStatus:'Aktif',in:i<240,inAt:i<240?new Date().toISOString():null}))).catch(e=>toast(e.message))}
 render();
