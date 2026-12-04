@@ -7,18 +7,18 @@ const K='gv26',$=id=>document.getElementById(id),esc=s=>String(s).replace(/[<>&"
 const rn=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch{}
 S=S||{people:[],prizes:[
-{id:1,nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kuota:1,img:'🛵',min:3.000001,max:null},
-{id:2,nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kuota:1,img:'🚲',min:3.000001,max:null},
-{id:3,nama:'KULKAS',merk:'Kulkas 2 Pintu Aqua',kuota:1,img:'🧊',min:3.000001,max:null},
-{id:4,nama:'TELEVISI 32 INCH',merk:'LG 32LQ630B6LA TV 81,3 cm (32\") HD TV Cerdas Wi-Fi',kuota:1,img:'📺',min:3.000001,max:null},
-{id:5,nama:'TABLET',merk:'Redmi Pad SE Tablet 4/128GB 1unit',kuota:1,img:'📱',min:3.000001,max:null},
-{id:6,nama:'HANDPHONE',merk:'Tecno Spark 20',kuota:1,img:'📱',min:3.000001,max:null},
-{id:7,nama:'DISPENSER',merk:'MIYAKO WDP-200',kuota:1,img:'🚰',min:1,max:null},
-{id:8,nama:'AIR COOLER',merk:'MIDEA AC100-18B',kuota:1,img:'❄️',min:1,max:null},
-{id:9,nama:'SMART WATCH',merk:'REDMI WATCH 6 ACTIVE',kuota:1,img:'⌚',min:1,max:null},
-{id:10,nama:'EARPHONE BLUETOOTH',merk:'PHILIPS AUDIO TWS TAT1109',kuota:1,img:'🎧',min:1,max:null},
-{id:11,nama:'TUMBLER',merk:'Tyeso sport TS01010',kuota:1,img:'🥤',min:1,max:null},
-{id:12,nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kuota:1,img:'🍚',min:1,max:null},
+{id:1,nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kuota:1,img:'🛵',min:null,max:null},
+{id:2,nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kuota:1,img:'🚲',min:null,max:null},
+{id:3,nama:'KULKAS',merk:'Kulkas 2 Pintu Aqua',kuota:1,img:'🧊',min:null,max:null},
+{id:4,nama:'TELEVISI 32 INCH',merk:'LG 32LQ630B6LA TV 81,3 cm (32\") HD TV Cerdas Wi-Fi',kuota:1,img:'📺',min:null,max:null},
+{id:5,nama:'TABLET',merk:'Redmi Pad SE Tablet 4/128GB 1unit',kuota:1,img:'📱',min:null,max:null},
+{id:6,nama:'HANDPHONE',merk:'Tecno Spark 20',kuota:1,img:'📱',min:null,max:null},
+{id:7,nama:'DISPENSER',merk:'MIYAKO WDP-200',kuota:1,img:'🚰',min:null,max:null},
+{id:8,nama:'AIR COOLER',merk:'MIDEA AC100-18B',kuota:1,img:'❄️',min:null,max:null},
+{id:9,nama:'SMART WATCH',merk:'REDMI WATCH 6 ACTIVE',kuota:1,img:'⌚',min:null,max:null},
+{id:10,nama:'EARPHONE BLUETOOTH',merk:'PHILIPS AUDIO TWS TAT1109',kuota:1,img:'🎧',min:null,max:null},
+{id:11,nama:'TUMBLER',merk:'Tyeso sport TS01010',kuota:1,img:'🥤',min:null,max:null},
+{id:12,nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kuota:1,img:'🍚',min:null,max:null},
 {id:13,nama:'VOUCHER ALFAMART',merk:'ALFA MART',kuota:1,img:'🎫',min:null,max:null}
 ]};
 S.people=[];S.stats=null;S.loaded=false;
@@ -142,7 +142,7 @@ function dataV(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);
 return hdr('data')+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp()">⬇ Export Excel</button><button class="btn" onclick="rst('win')">Reset Pemenang</button><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><div class="tw" id="hw">${hasilT(W)}</div><p class="m">Tanggal dan jam dalam WIB.</p></div>
 <div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Hadiah</h3>${S.prizes.map(x=>`<div class="pl"><span>${giftIcon(x)}</span><div><b>${esc(x.nama)}</b><br><small class="m">${esc(x.merk||'')}</small><br><small class="m">Terundi ${S.people.filter(y=>y.win&&y.pid==x.id).length} dari ${x.kuota}</small></div><button class="btn" onclick="ep(${x.id})">Edit</button><button class="btn r" onclick="dp(${x.id})">Hapus</button></div>`).join('')||'<p class="m">Belum ada hadiah.</p>'}
 <form class="fg" onsubmit="return ap(event)"><div class="f"><label>Nama hadiah</label><input id="pn" maxlength="60" required placeholder="mis. Headphone"></div><div class="f"><label>Merek / tipe barang</label><input id="pmerk" maxlength="120" placeholder="Merek / tipe hadiah"></div><div><label>Jumlah</label><input id="pk" type="number" min="1" value="1" required></div><div><label>Ikon</label><select id="pi">${['📱','🚲','📺','💻','🎧','🎫','🧊','🎁'].map(e=>`<option>${e}</option>`).join('')}</select><input id="pimg" type="file" accept="image/*" style="margin-top:6px" onchange="readPrizeImage(this,'new')"><small class="m">Opsional: unggah foto ikon hadiah</small></div><div><label>Masa kerja min (tahun, opsional)</label><input id="pmin" type="number" step=".5" min="0"></div><div><label>Masa kerja maks (opsional)</label><input id="pmax" type="number" step=".5" min="0"></div><div class="f"><button class="btn g">Tambah hadiah</button></div></form></div>
-<div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Kategori 1 ditentukan dari Category = Permanent; kategori 2 dari masa kerja minimal 1 tahun; kategori 3 untuk seluruh peserta yang lolos syarat impor.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
+<div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Setiap peserta hanya masuk <b>1 kategori</b> (tidak tumpang tindih): Kategori 1 = ${CAT_TXT[1]}; Kategori 2 = ${CAT_TXT[2]}; Kategori 3 = ${CAT_TXT[3]}.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
 <div class="card"><h3>Peserta</h3><input placeholder="Cari nama, NIK, atau nomor undian" value="${esc(q)}" oninput="q=this.value;fl()"><div class="tw" id="pl" style="margin-top:12px">${plist()}</div></div>`}
 async function clearExcelData(){if(!S.people.length)return toast('Data peserta sudah kosong.');const t=prompt('Tindakan ini menghapus seluruh data peserta hasil impor Excel maupun data demo. Data hadiah tetap tersimpan.\nKetik HAPUS DATA EXCEL untuk melanjutkan:');if(t!=='HAPUS DATA EXCEL')return t!==null&&toast('Dibatalkan: kata konfirmasi tidak sesuai');q='';try{await api('reset',{kind:'db'});await refresh();renderView();toast('Seluruh data peserta berhasil dihapus.')}catch(e){toast(e.message)}}
 async function rst(k){const w={win:'RESET',scan:'HAPUS SCAN',all:'RESET SEMUA',db:'HAPUS'}[k],m={win:'Menghapus semua pemenang (status scan tetap).',scan:'Menghapus RIWAYAT SCAN semua peserta (pemenang tetap tersimpan).',all:'Menghapus semua pemenang DAN status scan.',db:'MENGHAPUS PERMANEN seluruh data peserta di database online.'}[k],t=prompt(m+'\nKetik '+w+' untuk melanjutkan:');
@@ -151,28 +151,35 @@ try{await api('reset',{kind:k});H=[];await refresh();renderView();toast('Selesai
 function exp(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);if(!W.length)return toast('Belum ada pemenang');
 const h='<table border="1"><tr><th>No</th><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Jam</th></tr>'+W.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td style="mso-number-format:'\\@'">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td>${fT(x.at)}</td></tr>`).join('')+'</table>';
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<meta charset="utf-8">'+h],{type:'application/vnd.ms-excel'}));a.download='pemenang-gathering-versigent-2026.xls';a.click()}
-// Aturan doorprize sesuai ketentuan panitia pada daftar hadiah.
+// ===== KATEGORI DOORPRIZE: 1 orang hanya masuk 1 kategori (tidak ada rentang yang tumpang tindih) =====
+// CAT_MODE='permanent' : Kat.1 = Category Permanent / Permanent Salaried (berapa pun masa kerja)
+//                        Kat.2 = bukan Permanent, masa kerja >= 1 tahun
+//                        Kat.3 = bukan Permanent, masa kerja < 1 tahun
+// CAT_MODE='masakerja' : Kat.1 = masa kerja > 3 tahun | Kat.2 = 1 s/d 3 tahun | Kat.3 = < 1 tahun  (tanpa melihat Permanent/Contract)
+const CAT_MODE='permanent';
+const CAT_TXT=CAT_MODE=='masakerja'?{1:'Masa kerja di atas 3 tahun',2:'Masa kerja 1 sampai 3 tahun',3:'Masa kerja di bawah 1 tahun'}:{1:'Category Permanent / Permanent Salaried (berapa pun masa kerja)',2:'Bukan Permanent, masa kerja minimal 1 tahun',3:'Bukan Permanent, masa kerja di bawah 1 tahun'};
+const personCat=x=>{const y=Number(x.mk)||0;if(CAT_MODE=='masakerja')return y>3?1:y>=1?2:3;return isPermanent(x)?1:y>=1?2:3};
 const GIFT_RULES=[
-{no:'01',nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'02',nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'03',nama:'KULKAS',merk:'Kulkas 2 Pintu Aqua',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'04',nama:'TELEVISI 32 INCH',merk:'LG 32LQ630B6LA TV 81,3 cm (32") HD TV Cerdas Wi-Fi',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'05',nama:'TABLET',merk:'Redmi Pad SE Tablet 4/128GB 1unit',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'06',nama:'HANDPHONE',merk:'Tecno Spark 20',kategori:'Kategori 1',syarat:'Masa kerja di atas 3 tahun'},
-{no:'07',nama:'DISPENSER',merk:'MIYAKO WDP-200',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'08',nama:'AIR COOLER',merk:'MIDEA AC100-18B',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'09',nama:'SMART WATCH',merk:'REDMI WATCH 6 ACTIVE',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'10',nama:'EARPHONE BLUETOOTH',merk:'PHILIPS AUDIO TWS TAT1109',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'11',nama:'TUMBLER',merk:'Tyeso sport TS01010',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'12',nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kategori:'Kategori 2',syarat:'Masa kerja minimal 1 tahun'},
-{no:'13',nama:'VOUCHER ALFAMART',merk:'ALFA MART',kategori:'Kategori 3',syarat:'Semua karyawan'}
+{no:'01',nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'02',nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'03',nama:'KULKAS',merk:'Kulkas 2 Pintu Aqua',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'04',nama:'TELEVISI 32 INCH',merk:'LG 32LQ630B6LA TV 81,3 cm (32") HD TV Cerdas Wi-Fi',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'05',nama:'TABLET',merk:'Redmi Pad SE Tablet 4/128GB 1unit',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'06',nama:'HANDPHONE',merk:'Tecno Spark 20',kategori:'Kategori 1',syarat:CAT_TXT[1]},
+{no:'07',nama:'DISPENSER',merk:'MIYAKO WDP-200',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'08',nama:'AIR COOLER',merk:'MIDEA AC100-18B',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'09',nama:'SMART WATCH',merk:'REDMI WATCH 6 ACTIVE',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'10',nama:'EARPHONE BLUETOOTH',merk:'PHILIPS AUDIO TWS TAT1109',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'11',nama:'TUMBLER',merk:'Tyeso sport TS01010',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'12',nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kategori:'Kategori 2',syarat:CAT_TXT[2]},
+{no:'13',nama:'VOUCHER ALFAMART',merk:'ALFA MART',kategori:'Kategori 3',syarat:CAT_TXT[3]}
 ];
 function isPermanent(person){return ['permanent','permanentsalaried'].includes(normHead(person.category))}
 function prizeCategory(p){const n=Number(p.id);return n>=1&&n<=6?'Kategori 1':n>=7&&n<=12?'Kategori 2':'Kategori 3'}
-function eligibleForPrize(person,p){const n=Number(p.id),years=Number(person.mk)||0;if(n>=1&&n<=6)return isPermanent(person);if(n>=7&&n<=12)return years>=1;if(n===13)return true;return p.min==null?true:years>=Number(p.min)}
+function eligibleForPrize(person,p){const n=Number(p.id),y=Number(person.mk)||0;if(n>=1&&n<=13)return personCat(person)===(n<=6?1:n<=12?2:3);return(p.min==null||y>=Number(p.min))&&(p.max==null||y<Number(p.max))}
 function giftEligibility(person){
  const eligible=S.prizes.filter(p=>eligibleForPrize(person,p));
- const categories=[];if(isPermanent(person))categories.push('Kategori 1');if((Number(person.mk)||0)>=1)categories.push('Kategori 2');categories.push('Kategori 3');
+ const categories=['Kategori '+personCat(person)];
  return {kategori:categories.join(', '),items:eligible.map(p=>String(p.id).padStart(2,'0')+' - '+p.nama).join('; ')};
 }
 function expKaryawan(){
@@ -186,19 +193,16 @@ function expKaryawan(){
   'Status Scan':x.in?'Sudah Scan':'Belum Scan','Status Pemenang':x.win?'Pemenang':'Belum Menang',
   'Hadiah Dimenangkan':x.win?pn(x.pid):'-','Tanggal Menang':x.win&&x.at?fD(x.at):'-'
  }});
- const gifts=S.prizes.map(g=>({'No.':String(g.id).padStart(2,'0'),'Jenis Barang':g.nama,'Merk Barang':g.merk||'-','Kategori':prizeCategory(g),'Ketentuan':prizeCategory(g)==='Kategori 1'?'Category Permanent / Permanent Salaried (tanpa batas minimum masa kerja)':prizeCategory(g)==='Kategori 2'?'Masa kerja minimal 1 tahun':'Semua karyawan'}));
+ const gifts=S.prizes.map(g=>({'No.':String(g.id).padStart(2,'0'),'Jenis Barang':g.nama,'Merk Barang':g.merk||'-','Kategori':prizeCategory(g),'Ketentuan':CAT_TXT[prizeCategory(g).slice(-1)]||'-'}));
  const wb=XLSX.utils.book_new();
  const addSheet=(name,data,widths)=>{const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=widths.map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,name);};
  addSheet('Data Karyawan',rows,[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 1 - Permanent',rows.filter(x=>['permanent','permanentsalaried'].includes(normHead(x['Category']))),[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 2 - Min 1 Tahun',rows.filter(x=>Number(x['Masa Kerja (Tahun)'])>=1),[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 3 - Semua',rows,[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 1',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 1'),[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 2',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 2'),[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 3',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 3'),[6,20,28,22,18,20,90,16,18,28,18]);
  addSheet('Daftar Hadiah',gifts,[10,26,55,18,32]);
- const summary=[
- {'Kategori':'Kategori 1','Ketentuan':'Category = Permanent atau Permanent Salaried; masa kerja tidak membatasi Kategori 1','Jumlah Karyawan':rows.filter(x=>['permanent','permanentsalaried'].includes(normHead(x['Category']))).length,'Hadiah':'No. 01-06'},
- {'Kategori':'Kategori 2','Ketentuan':'Masa kerja minimal 1 tahun','Jumlah Karyawan':rows.filter(x=>Number(x['Masa Kerja (Tahun)'])>=1).length,'Hadiah':'No. 07-12'},
- {'Kategori':'Kategori 3','Ketentuan':'Semua karyawan','Jumlah Karyawan':rows.length,'Hadiah':'No. 13'}
- ];
+ const cn=k=>rows.filter(x=>x['Kategori Kelayakan']==='Kategori '+k).length;
+ const summary=[1,2,3].map(k=>({'Kategori':'Kategori '+k,'Ketentuan':CAT_TXT[k],'Jumlah Karyawan':cn(k),'Hadiah':k==1?'No. 01-06':k==2?'No. 07-12':'No. 13'}));
  addSheet('Rekap Kategori',summary,[18,34,20,18]);
  XLSX.writeFile(wb,'Data_Karyawan_dan_Kategori_Doorprize_Versigent_2026.xlsx');
  toast('Export Excel data karyawan berhasil dibuat');
@@ -207,7 +211,7 @@ function expKaryawan(){
 let pendingPrizeImage='';
 function readPrizeImage(input,target){const f=input.files&&input.files[0];if(!f)return;if(!f.type.startsWith('image/'))return toast('Pilih file gambar.');if(f.size>5*1024*1024)return toast('Ukuran foto maksimal 5 MB.');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),max=320,scale=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);pendingPrizeImage=c.toDataURL('image/jpeg',.78);toast('Foto ikon siap digunakan');};im.src=r.result};r.readAsDataURL(f)}
 function ap(e){e.preventDefault();const mn=$('pmin').value,mx=$('pmax').value;S.prizes.push({id:Date.now(),nama:$('pn').value.trim(),merk:$('pmerk').value.trim(),kuota:Math.max(1,+$('pk').value|0),img:pendingPrizeImage||$('pi').value,min:mn===''?null:+mn,max:mx===''?null:+mx});pendingPrizeImage='';save();render();return false}
-function ep(id){const p=S.prizes.find(x=>x.id==id);if(!p)return;pendingPrizeImage='';const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return savePrizeEdit(event,${id})"><h2>Edit Hadiah</h2><label>Nama hadiah</label><input id="enama" maxlength="80" required value="${esc(p.nama)}"><label>Merek / tipe barang</label><input id="emerk" maxlength="120" value="${esc(p.merk||'')}"><label>Jumlah / kuota</label><input id="ekuota" type="number" min="1" required value="${p.kuota}"><label>Masa kerja minimum (tahun)</label><input id="emin" type="number" min="0" step=".1" value="${p.min??''}"><label>Masa kerja maksimum (opsional)</label><input id="emax" type="number" min="0" step=".1" value="${p.max??''}"><label>Foto ikon hadiah (opsional)</label><input type="file" accept="image/*" onchange="readPrizeImage(this,'edit')"><p class="m">${String(p.img||'').startsWith('data:image/')?'Foto ikon sudah tersimpan.':`Ikon saat ini: ${esc(p.img||'🎁')}`}</p><button class="btn g">Simpan Perubahan</button><button type="button" class="btn" onclick="$ ('ov').className='ov';render()">Batal</button></form>`;}
+function ep(id){const p=S.prizes.find(x=>x.id==id);if(!p)return;pendingPrizeImage='';const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return savePrizeEdit(event,${id})"><h2>Edit Hadiah</h2><label>Nama hadiah</label><input id="enama" maxlength="80" required value="${esc(p.nama)}"><label>Merek / tipe barang</label><input id="emerk" maxlength="120" value="${esc(p.merk||'')}"><label>Jumlah / kuota</label><input id="ekuota" type="number" min="1" required value="${p.kuota}">${id>=1&&id<=13?'<p class="m">Hadiah ini mengikuti <b>Kategori '+(id<=6?1:id<=12?2:3)+'</b>: '+CAT_TXT[id<=6?1:id<=12?2:3]+'. Isian masa kerja di bawah tidak dipakai.</p>':''}<label>Masa kerja minimum (tahun)</label><input id="emin" type="number" min="0" step=".1" value="${p.min??''}"><label>Masa kerja maksimum (opsional)</label><input id="emax" type="number" min="0" step=".1" value="${p.max??''}"><label>Foto ikon hadiah (opsional)</label><input type="file" accept="image/*" onchange="readPrizeImage(this,'edit')"><p class="m">${String(p.img||'').startsWith('data:image/')?'Foto ikon sudah tersimpan.':`Ikon saat ini: ${esc(p.img||'🎁')}`}</p><button class="btn g">Simpan Perubahan</button><button type="button" class="btn" onclick="$ ('ov').className='ov';render()">Batal</button></form>`;}
 function savePrizeEdit(e,id){e.preventDefault();const p=S.prizes.find(x=>x.id==id);if(!p)return false;const mn=$('emin').value,mx=$('emax').value;p.nama=$('enama').value.trim();p.merk=$('emerk').value.trim();p.kuota=Math.max(1,parseInt($('ekuota').value)||1);p.min=mn===''?null:Number(mn);p.max=mx===''?null:Number(mx);if(p.min!==null&&p.max!==null&&p.max<=p.min)return toast('Masa kerja maksimum harus lebih besar dari minimum.');if(pendingPrizeImage)p.img=pendingPrizeImage;const gr=typeof GIFT_RULES!=='undefined'?GIFT_RULES.find(g=>Number(g.no)===Number(id)):null;if(gr){gr.nama=p.nama;gr.merk=p.merk||'-';gr.kategori=p.min!==null&&p.min>3?'Kategori 1':p.min!==null&&p.min>=1?'Kategori 2':'Kategori 3';gr.syarat=gr.kategori==='Kategori 1'?'Masa kerja di atas 3 tahun':gr.kategori==='Kategori 2'?'Masa kerja minimal 1 tahun':'Semua karyawan'}pendingPrizeImage='';save();$('ov').className='ov';render();toast('Hadiah berhasil diperbarui');return false}
 function dp(id){if(S.people.some(x=>x.win&&x.pid==id))return toast('Hadiah ini sudah punya pemenang. Reset undian dulu.');if(!confirm('Hapus hadiah ini?'))return;S.prizes=S.prizes.filter(x=>x.id!=id);save();render()}
 async function uploadPeople(list){toast('Mengunggah '+list.length+' peserta ke database...');for(let i=0;i<list.length;i+=400)await api('import',{first:i==0,rows:list.slice(i,i+400)});await refresh();renderView()}

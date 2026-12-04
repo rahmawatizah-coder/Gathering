@@ -25,15 +25,15 @@ Jika `PANITIA_PASSWORD` dan `PIC_PASSWORD` tidak diisi, dipakai password lama (`
 
 ## 3. Upload ke GitHub, lalu Redeploy
 Upload/ganti file berikut di repositori (folder `api` harus ada di root, sejajar `index.html`):
-- `api/gv.js` (baru)
-- `js/app.js`, `css/style.css` (diganti)
-- `supabase.sql` (opsional, sebagai arsip)
+- `api/gv.js` (diganti: ada aksi baru `lookup`, `mine`, `scans`)
+- `js/app.js`, `js/sound.js` (baru), `css/style.css`, `index.html` (diganti)
+- `supabase.sql`: jalankan ulang bagian indeks opsional di bawahnya (aman, tidak menghapus data)
 
 Vercel akan deploy otomatis. Setelah mengisi Environment Variables, buka **Deployments > ... > Redeploy** agar variabel terbaca.
 
 ## 4. Pakai
 1. Login Panitia > **Hasil & Data** > **Impor Excel Data Karyawan** (sekali saja, dari satu perangkat). Data tersimpan di database.
-2. HP PIC login di Gate PIC dan scan. Panitia melihat riwayat scan semua PIC (diperbarui tiap ~12 detik).
+2. HP PIC login di Gate PIC, scan, periksa data, lalu tekan **Kirim**. Tiap PIC hanya melihat hasil scan perangkatnya sendiri. Panitia melihat riwayat scan semua PIC di menu Scan Peserta (diperbarui tiap 5 detik).
 3. **Hapus Riwayat Scan** (Panitia, di halaman Scan Peserta atau Hasil & Data) menghapus status scan semua peserta; pemenang tetap tersimpan.
 
 ## Catatan
