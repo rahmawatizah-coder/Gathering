@@ -26,3 +26,21 @@ Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 - Proses impor mengganti daftar karyawan yang tersimpan setelah konfirmasi. Sistem melewati baris kosong, duplikat, dan data yang tidak memiliki masa kerja valid.
 - Kategori kelayakan ditampilkan pada tabel peserta dan dipakai saat proses undian serta pada file Excel hasil undian.
 - Slogan halaman utama: **Together We Are Happy**.
+
+## Pembaruan: suara, tombol Kirim, dan hasil scan per perangkat
+
+**Suara pengundian** (dibuat dengan WebAudio, tanpa file audio): suara naik + detak selama 5 detik mengacak, dentuman saat acakan berhenti, "ding" bernada naik tiap digit NIK muncul, lalu fanfare dan tepuk tangan di layar pemenang. Suara scan: bip saat barcode terbaca, nada berhasil, nada peringatan/gagal. Tombol 🔊/🔇 di pojok kanan atas untuk membisukan (pilihan tersimpan di browser). Browser baru memutar suara setelah ada satu klik/sentuhan di halaman, dan tombol **Mulai Pengundian** sudah cukup.
+
+**Scan dengan konfirmasi "Kirim"** (kamera maupun input manual Panitia):
+1. Barcode terbaca -> sistem hanya **memeriksa** dan menampilkan nama + NIK + masa kerja (belum disimpan).
+2. PIC memastikan datanya benar, lalu menekan **Kirim** (atau **Batal**). Kamera tidak memproses barcode lain selama menunggu.
+3. Saat Kirim, server menyimpan secara atomik. Jika perangkat lain sudah menyimpan barcode yang sama lebih dulu, muncul peringatan "Sudah di-scan lebih dulu oleh perangkat lain" dan data tidak ganda. Menekan Kirim dua kali pada perangkat yang sama aman.
+
+**Hasil scan per perangkat:**
+- **PIC** hanya melihat riwayat dan jumlah scan miliknya (per login + perangkat), tidak melihat scan PIC lain maupun total peserta. Riwayat tetap ada setelah halaman di-refresh. Dua orang yang kebetulan memakai username sama di perangkat berbeda tetap terpisah, karena tiap perangkat punya ID sendiri.
+- **Panitia** melihat **semua** hasil scan dari semua PIC (nama PIC + kode perangkat + jam), diperbarui tiap 5 detik, dan bisa input manual tanpa batas waktu.
+- Server menolak PIC yang mencoba memanggil data panitia (daftar peserta, semua scan, statistik).
+
+**Berkas yang berubah:** `api/gv.js` (aksi baru `lookup`, `mine`, `scans`), `js/app.js`, `js/sound.js` (baru), `css/style.css`, `index.html`, `supabase.sql` (indeks opsional).
+
+**Catatan menjalankan lokal:** login dan scan memakai API (`/api/gv`), jadi tidak berfungsi hanya dengan Live Server. Jalankan lewat `npx vercel dev`, atau uji langsung di alamat Vercel setelah deploy.

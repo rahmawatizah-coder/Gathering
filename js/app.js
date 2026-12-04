@@ -24,32 +24,35 @@ S=S||{people:[],prizes:[
 S.people=[];S.stats=null;S.loaded=false;
 const save=()=>localStorage.setItem(K,JSON.stringify({prizes:S.prizes}));
 let U=null;try{U=JSON.parse(sessionStorage.gv)}catch{}
-let V=U?(U.r=='pic'?'scan':'draw'):'home',busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='';
+let V=U?(U.r=='pic'?'scan':'draw'):'home',busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='',pend=null,sending=false;
+const DEV=(()=>{let d='';try{d=localStorage.gvdev||''}catch{}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{localStorage.gvdev=d}catch{}}return d})();
+const byName=b=>{const[n,d]=String(b||'').split('#');return n+(d?' ('+d.slice(0,4)+')':'')};
 const wib=(d=new Date())=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p};
 const fD=i=>{const p=wib(new Date(i));return`${p.day}/${p.month}/${p.year}`},fT=i=>{const p=wib(new Date(i));return`${p.hour}:${p.minute}:${p.second}`};
 const mm=s=>{const[a,b]=s.split(':');return a*60+ +b},isOpen=()=>{const p=wib(),c=+p.hour*60+ +p.minute;return c>=mm(SC.start)&&c<mm(SC.end)};
 const cur=()=>S.prizes.find(x=>x.id==pz),left=p=>p.kuota-S.people.filter(x=>x.win&&x.pid==p.id).length,pn=id=>(S.prizes.find(x=>x.id==id)||{}).nama||'-';
 const giftIcon=x=>String(x.img||'🎁').startsWith('data:image/')?`<img src="${x.img}" alt="Ikon hadiah" style="width:54px;height:54px;object-fit:contain;border-radius:10px">`:esc(x.img||'🎁');
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3200)};
-const go=v=>{V=v;render()};
+const go=v=>{V=v;pend=null;render()};
 async function api(action,data){let r;try{r=await fetch('/api/gv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:U&&U.t,...data})})}catch{throw Error('Tidak bisa terhubung ke server. Periksa internet.')}
 let j={};try{j=await r.json()}catch{}
 if(r.status==401&&U&&action!='login'){out();toast('Sesi berakhir, silakan login lagi');throw Error('Sesi berakhir')}
 if(!r.ok)throw Error(j.error||'Server error '+r.status);return j}
 let syncErr=false;
-async function refresh(){if(!U)return;try{if(U.r=='panitia'){S.people=(await api('list')).people}else{S.stats=await api('stats')}syncErr=false;const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
-const cnt=()=>U&&U.r=='pic'?{in:(S.stats||{}).scanned||0,total:(S.stats||{}).total||0}:{in:S.people.filter(x=>x.in).length,total:S.people.length};
-const histHtml=()=>U&&U.r=='panitia'?S.people.filter(x=>x.in&&x.inAt).sort((a,b)=>Date.parse(b.inAt)-Date.parse(a.inAt)).slice(0,30).map(x=>`<li><span>${esc(x.nama)} · ${esc(x.nik)}</span><span style="color:#2de2a6">●</span></li>`).join(''):H.join('');
+async function refresh(){if(!U)return;try{if(U.r=='panitia'){if(V=='scan')S.sc=await api('scans');else S.people=(await api('list')).people}else{S.mine=await api('mine')}syncErr=false;const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
+const cnt=()=>U&&U.r=='pic'?{in:(S.mine||{}).count||0,total:0}:V=='scan'?{in:(S.sc||{}).scanned||0,total:(S.sc||{}).total||0}:{in:S.people.filter(x=>x.in).length,total:S.people.length};
+const histHtml=()=>{const pic=U&&U.r=='pic',L=pic?((S.mine||{}).list||[]):((S.sc||{}).list||[]);return L.map(x=>`<li><span>${esc(x.nama)} · ${esc(x.nik)}${pic?'':`<br><small class="m">oleh ${esc(byName(x.by))}</small>`}</span><span class="m">${x.inAt?fT(x.inAt):''}</span></li>`).join('')||'<li><span class="m">Belum ada hasil scan.</span></li>'};
 const whT=W=>`<table><tr><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.slice(0,5).map(rowH).join('')||'<tr><td colspan=5 class="m">Belum ada pemenang.</td></tr>'}</table>`;
 const hasilT=W=>`<table><tr><th>No</th><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`).join('')||'<tr><td colspan=6 class="m">Belum ada pemenang.</td></tr>'}</table>`;
 function paint(){if(!U)return;const c=cnt(),W=S.people.filter(x=>x.win).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 if(V=='scan'){if($('cn'))$('cn').textContent=c.in;if($('ct'))$('ct').textContent=c.total;if($('hl'))$('hl').innerHTML=histHtml()}
 else if(V=='draw'){if($('s1')){$('s1').textContent=S.people.length;$('s2').textContent=W.length;$('wh').innerHTML=whT(W)}}
 else if(V=='data'){if($('hw'))$('hw').innerHTML=hasilT(W.slice().reverse());if($('pl'))fl()}}
-setInterval(()=>{if(U&&!busy&&document.visibilityState=='visible')refresh()},12000);
-const out=()=>{sessionStorage.clear();U=null;V='home';H=[];S.people=[];S.stats=null;S.loaded=false;renderView()};
+(function lp(){setTimeout(async()=>{if(U&&!busy&&!sending&&document.visibilityState=='visible')await refresh();lp()},V=='scan'?5000:12000)})(); // halaman scan menyegarkan tiap 5 detik
+const tsnd=b=>{b.textContent=Snd.toggle()?'🔊':'🔇'};
+const out=()=>{sessionStorage.clear();U=null;V='home';pend=null;H=[];S.people=[];S.mine=null;S.sc=null;S.stats=null;S.loaded=false;renderView()};
 
-function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
+function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button class="sn" title="Suara" onclick="tsnd(this)">${Snd.isOn()?'🔊':'🔇'}</button><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
 function render(){renderView();refresh()}
 function renderView(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():dataV())+'</div>'}
 
@@ -58,7 +61,7 @@ function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGE
 <div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p><button class="btn g" onclick="lg('pic')">Scan Sekarang</button></div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p><button class="btn g" onclick="lg('panitia')">Masuk sebagai Panitia</button></div></div></div>`}
 function lg(g){gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
 async function dl(e){e.preventDefault();const nm=$('lu').value.trim(),pw=$('lp').value;$('le').textContent='Memeriksa...';
-try{const r=await api('login',{gate,username:nm,password:pw});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':'draw';S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
+try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':'draw';S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
 
 /* ---------- Undian ---------- */
 const rowH=x=>`<tr><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`;
@@ -68,7 +71,7 @@ return hdr('draw')+`<div class="dash"><div class="st"><small>Total Peserta</smal
 <div class="card"><div class="ph"><h3>Riwayat Pemenang <small>(Terbaru)</small></h3><a onclick="go('data')">Lihat Semua →</a></div><div class="tw" id="wh">${whT(W)}</div></div></div>`}
 const pk=id=>{pz=id;render()},sc=d=>$('pr').scrollBy({left:d*240,behavior:'smooth'});
 
-async function draw(){const p=cur();if(busy||!p)return;if(left(p)<=0)return toast('Kuota hadiah ini sudah terpenuhi');
+async function draw(){Snd.unlock();const p=cur();if(busy||!p)return;if(left(p)<=0)return toast('Kuota hadiah ini sudah terpenuhi');
 busy=true;let w=null,pool=[];
 try{for(let t=0;t<4&&!w;t++){await refresh();pool=S.people.filter(x=>x.in&&!x.win&&eligibleForPrize(x,p));
 if(!pool.length){busy=false;return toast('Tidak ada peserta (sudah scan) yang memenuhi syarat')}
@@ -79,40 +82,54 @@ const n=w.nik.length,o=$('ov');o.className='ov show';
 o.innerHTML=`<div class="si"><h2>Pengundian Sedang Berlangsung...</h2><div class="sg"><div><div class="tiles" id="tl">${'<span class="q">?</span>'.repeat(n)}</div><div class="note" id="nt"></div></div><div class="sr">👑<br><div class="big dim" id="bn">????</div><div class="bd" id="bd" hidden></div></div></div><div class="bar"><i id="pb"></i></div></div>`;
 const t0=Date.now(),SH=5000,RV=5000,sec=ms=>Math.max(0,Math.ceil(ms/1000));
 const pb=setInterval(()=>$('pb').style.width=Math.min(100,(Date.now()-t0)/(SH+RV)*100)+'%',100);
-const t1=setInterval(()=>{$('bn').textContent=pool[rn(pool.length)].bc;$('nt').textContent=`Mengacak Nomor... (${sec(SH-(Date.now()-t0))} detik)`},55);
-await sleep(SH);clearInterval(t1);
+let tk=0;Snd.riser(SH/1000);const t1=setInterval(()=>{if(tk++%2==0)Snd.tick((Date.now()-t0)/SH);$('bn').textContent=pool[rn(pool.length)].bc;$('nt').textContent=`Mengacak Nomor... (${sec(SH-(Date.now()-t0))} detik)`},55);
+await sleep(SH);clearInterval(t1);Snd.hit();
 const T=[...$('tl').children];T.forEach(s=>s.className='');$('bn').textContent=w.bc;$('bn').className='big';$('bd').hidden=false;$('nt').textContent='Menampilkan NIK...';
-const r0=Date.now(),per=RV/n;
-await new Promise(d=>{const t=setInterval(()=>{const e=Date.now()-r0,k=Math.min(n,Math.floor(e/per));T.forEach((s,i)=>{if(i<k){s.className='lk';s.textContent=w.nik[i]}else s.textContent=rn(10)});$('bd').textContent=`Pemenang Undian! (${sec(RV-e)} detik)`;if(e>=RV){clearInterval(t);d()}},55)});
+const r0=Date.now(),per=RV/n;let lk=0;
+await new Promise(d=>{const t=setInterval(()=>{const e=Date.now()-r0,k=Math.min(n,Math.floor(e/per));if(k>lk){for(let j=lk;j<k;j++)Snd.lock(j,n);lk=k}T.forEach((s,i)=>{if(i<k){s.className='lk';s.textContent=w.nik[i]}else s.textContent=rn(10)});$('bd').textContent=`Pemenang Undian! (${sec(RV-e)} detik)`;if(e>=RV){clearInterval(t);d()}},55)});
 clearInterval(pb);await sleep(500);
 o.className='ov show wn';
 o.innerHTML=`<div class="ww"><h2>Selamat kepada Pemenang!</h2><div class="wb"><div class="pd">${giftIcon(p)}</div><dl class="wc" style="margin:0"><div><dt>Nama</dt><dd>${esc(w.nama)}</dd></div><div><dt>NIK</dt><dd class="mo">${esc(w.nik)}</dd></div><div><dt>Hadiah</dt><dd>${esc(p.nama)}</dd></div></dl></div><button class="btn g" onclick="cw()">Lanjut ke Pengundian Berikutnya →</button></div>`;
-cfOn=true;confetti(9000)}
+cfOn=true;confetti(9000);Snd.win()}
 function cw(){cfOn=false;busy=false;$('ov').className='ov';render()}
 function confetti(ms){const c=$('cf');c.width=innerWidth;c.height=innerHeight;const x=c.getContext('2d'),C=['#ffc83d','#ff2e88','#2ee6d6','#8e5bff','#fff'],P=Array.from({length:150},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,s:5+Math.random()*7,c:C[rn(5)],r:Math.random()*6})),e=Date.now()+ms;
 (function f(){x.clearRect(0,0,c.width,c.height);if(!cfOn||Date.now()>e)return;P.forEach(a=>{a.y+=a.v;a.r+=.1;if(a.y>c.height)a.y=-10;x.fillStyle=a.c;x.fillRect(a.x+Math.sin(a.r)*20,a.y,a.s,a.s*.6)});requestAnimationFrame(f)})()}
 
 /* ---------- Scan (Gate PIC) ---------- */
 function scanV(){const pic=U.r=='pic';
-return hdr('scan')+`<h2 class="gt">${pic?'Gate PIC':'Scan Peserta'}</h2><div class="two" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)"><div class="card"><div class="cam"><div id="reader"></div><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><div id="idle" class="idle">📷<p>Arahkan kamera ke barcode peserta</p></div></div><p class="c"><button class="btn g" id="cb" onclick="tg()">Nyalakan kamera</button></p>${pic?'':'<form class="row" onsubmit="return mn(event)"><input id="mc" placeholder="Input manual / alat scan, lalu Enter" inputmode="numeric" autocomplete="off"><button class="btn">Kirim</button></form>'}</div>
-<div><div class="card"><b>🕒 Waktu Scan</b><div class="bt">${pic?SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB':'Tanpa batas waktu'}</div><p class="m" style="margin:.4rem 0">✓ Scan hanya sekali untuk setiap barcode</p><p class="m" style="margin:.4rem 0;font-size:.88rem">Sudah scan <b id="cn" style="color:#fff">${cnt().in}</b> dari <b id="ct" style="color:#fff">${cnt().total}</b> peserta</p></div><div class="card"><div id="rs" class="rs">Belum ada scan. Arahkan kamera ke barcode peserta.</div><h3>Riwayat scan</h3>${pic?'':`<p><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button></p>`}<ul id="hl">${histHtml()}</ul></div></div></div>`}
-function show(k,t,nm,d,nik){$('rs').className='rs '+k;$('rs').innerHTML=`<span>${({ok:'✅ ',dup:'⚠️ ',wait:'⏳ '})[k]||'❌ '}${esc(t)}</span>${nm?'<b class="rn">'+esc(nm)+'</b>':''}${nik?'<div class="rk"><small>NIK</small><b class="mo">'+esc(nik)+'</b></div>':''}<span class="m">${esc(d||'')}</span>`}
+return hdr('scan')+`<h2 class="gt">${pic?'Gate PIC':'Scan Peserta'}</h2><div class="two" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)"><div class="card"><div class="cam"><div id="reader"></div><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><div id="idle" class="idle">📷<p>Arahkan kamera ke barcode peserta</p></div></div><p class="c"><button class="btn g" id="cb" onclick="tg()">Nyalakan kamera</button></p>${pic?'':'<form class="row" onsubmit="return mn(event)"><input id="mc" placeholder="Input manual / alat scan, lalu Enter" inputmode="numeric" autocomplete="off"><button class="btn">Cek</button></form>'}</div>
+<div><div class="card"><b>🕒 Waktu Scan</b><div class="bt">${pic?SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB':'Tanpa batas waktu'}</div><p class="m" style="margin:.4rem 0">✓ Scan hanya sekali untuk setiap barcode</p><p class="m" style="margin:.4rem 0">✓ Data tersimpan setelah Anda menekan <b style="color:#fff">Kirim</b></p>${pic?`<p class="m" style="margin:.4rem 0;font-size:.88rem">Hasil scan perangkat ini: <b id="cn" style="color:#fff">${cnt().in}</b> peserta</p>`:`<p class="m" style="margin:.4rem 0;font-size:.88rem">Sudah scan (semua PIC) <b id="cn" style="color:#fff">${cnt().in}</b> dari <b id="ct" style="color:#fff">${cnt().total}</b> peserta</p>`}</div><div class="card"><div id="rs" class="rs">Belum ada scan. Arahkan kamera ke barcode peserta.</div><h3>${pic?'Riwayat scan perangkat ini':'Riwayat scan semua PIC'}</h3>${pic?'':`<p><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button></p>`}<ul id="hl">${histHtml()}</ul></div></div></div>`}
+function show(k,t,nm,d,nik,ex){$('rs').className='rs '+k;$('rs').innerHTML=`<span>${({ok:'✅ ',dup:'⚠️ ',wait:'⏳ ',pv:'🔎 '})[k]||'❌ '}${esc(t)}</span>${nm?'<b class="rn">'+esc(nm)+'</b>':''}${nik?'<div class="rk"><small>NIK</small><b class="mo">'+esc(nik)+'</b></div>':''}<span class="m">${esc(d||'')}</span>${ex||''}`}
 // Isi barcode bisa "NIK,Nama" -> ambil NIK (bagian pertama sebelum , ; | tab)
 const nikFromCode=c=>String(c).split(/[,;|\t\n]/)[0].trim();
-async function sub(code){code=String(code).trim();if(!code||(code==lc&&Date.now()-lt<3000))return;lc=code;lt=Date.now();
-if(U.r=='pic'&&!isOpen()){stopCam();return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`)}
-const key=nikFromCode(code);show('wait','Memeriksa...','',key);
-try{const r=await api('checkin',{code});
-if(r.status=='closed'){stopCam();return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`)}
-if(r.status=='none')return show('bad','Barcode tidak terdaftar','','NIK terbaca: '+key);
+const dupInfo=(r,p)=>'Scan pertama '+fT(p.inAt)+(U.r=='panitia'?' oleh '+byName(p.by):r.mine?' (perangkat ini)':' (perangkat lain)');
+const closedMsg=()=>show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`);
+// Tahap 1: barcode terbaca -> hanya DICEK (belum disimpan). Tahap 2: tekan Kirim -> disimpan (atomik di server).
+async function sub(code){code=String(code).trim();if(!code||pend||sending)return;if(code==lc&&Date.now()-lt<2500)return;lc=code;lt=Date.now();
+if(U.r=='pic'&&!isOpen()){stopCam();return closedMsg()}
+const key=nikFromCode(code);show('wait','Memeriksa...','',key);sending=true;
+try{const r=await api('lookup',{code});
+if(r.status=='closed'){stopCam();return closedMsg()}
+if(r.status=='none'){Snd.err();return show('bad','Barcode tidak terdaftar','','NIK terbaca: '+key)}
 const p=r.person;
-if(r.status=='dup')return show('dup','Sudah pernah di-scan',p.nama,`Scan pertama ${fT(p.inAt)}`,p.nik);
-const L=S.people.find(x=>x.bc==p.bc);if(L){L.in=true;L.inAt=p.inAt;L.by=p.by}
-if(U.r=='pic'){H.unshift(`<li><span>${esc(p.nama)} · ${esc(p.nik)}</span><span style="color:#2de2a6">●</span></li>`);H=H.slice(0,30);if(S.stats)S.stats.scanned++}
+if(r.status=='dup'){Snd.warn();return show('dup','Sudah pernah di-scan',p.nama,dupInfo(r,p),p.nik)}
+pend={code,person:p};Snd.beep();
+show('pv','Periksa data, lalu klik Kirim',p.nama,'Masa kerja '+Number(p.mk||0).toFixed(1)+' tahun',p.nik,'<div class="rb"><button class="btn g" id="kr" onclick="kr()">Kirim</button><button class="btn" onclick="bt()">Batal</button></div>')}
+catch(err){lc='';Snd.err();show('bad','Gagal terhubung ke server','',err.message)}finally{sending=false}}
+async function kr(){const c=pend;if(!c||sending)return;sending=true;const b=$('kr');if(b){b.disabled=true;b.textContent='Mengirim...'}
+try{const r=await api('checkin',{code:c.code});pend=null;
+if(r.status=='closed'){stopCam();return closedMsg()}
+if(r.status=='none'){Snd.err();return show('bad','Barcode tidak terdaftar','','Kode: '+c.code)}
+const p=r.person;
+if(r.status=='dup'){if(r.mine){Snd.ok();show('ok','Sudah tercatat dari perangkat ini',p.nama,'',p.nik)}else{Snd.warn();show('dup','Sudah di-scan lebih dulu oleh perangkat lain',p.nama,'Pukul '+fT(p.inAt)+'. Data Anda tidak ditambahkan.',p.nik)}return refresh()}
+Snd.ok();
+if(U.r=='pic'){S.mine=S.mine||{count:0,list:[]};S.mine.list.unshift(p);S.mine.count++}else{S.sc=S.sc||{scanned:0,total:0,list:[]};S.sc.list.unshift(Object.assign({by:U.u+'#'+DEV.slice(0,4)},p));S.sc.scanned++}
 show('ok','Check-in berhasil',p.nama,'',p.nik);paint()}
-catch(err){lc='';show('bad','Gagal terhubung ke server','',err.message)}}
+catch(err){toast(err.message);const b2=$('kr');if(b2){b2.disabled=false;b2.textContent='Kirim'}}
+finally{sending=false}}
+function bt(){pend=null;lc='';$('rs').className='rs';$('rs').textContent='Dibatalkan. Scan barcode berikutnya.'}
 const mn=e=>{e.preventDefault();sub($('mc').value);$('mc').value='';return false};
-async function tg(){if(camOn)return stopCam();if(typeof Html5Qrcode=='undefined')return toast('Library kamera gagal dimuat. Periksa koneksi internet.');
+async function tg(){Snd.unlock();if(camOn)return stopCam();if(typeof Html5Qrcode=='undefined')return toast('Library kamera gagal dimuat. Periksa koneksi internet.');
 if(U.r=='pic'&&!isOpen())return show('bad','Scan ditutup','',`Scan PIC hanya dibuka pukul ${SC.start}-${SC.end} WIB.`);
 try{cam=new Html5Qrcode('reader');await cam.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},sub,()=>{});camOn=true;$('idle').hidden=true;$('cb').textContent='Matikan kamera'}catch{cam=null;toast('Kamera tidak bisa dibuka. Izinkan akses kamera di browser.')}}
 async function stopCam(){const c=cam;cam=null;if(c&&camOn){try{await c.stop()}catch{}}camOn=false;if($('idle')){$('idle').hidden=false;$('cb').textContent='Nyalakan kamera'}}
@@ -252,4 +269,5 @@ function loadXLSX(){return typeof XLSX!=='undefined'?Promise.resolve():new Promi
 function imp(i){const f=i.files[0];if(!f)return;if(!/\.csv$|\.txt$/i.test(f.name)&&typeof XLSX==='undefined'){loadXLSX().then(()=>imp(i)).catch(err=>{toast(err.message);i.value=''});return}const r=new FileReader();r.onload=()=>{try{let rows;if(/\.csv$|\.txt$/i.test(f.name)){const text=r.result.replace(/^\ufeff/,'');const lines=text.split(/\r?\n/).filter(x=>x.trim());rows=lines.map(line=>{const sep=line.includes('\t')?'\t':line.includes(';')?';':',';return line.split(sep).map(x=>x.trim().replace(/^"|"$/g,''))})}else{if(typeof XLSX==='undefined')throw Error('Library Excel belum termuat. Periksa koneksi internet.');const wb=XLSX.read(r.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true})}if(S.people.length&&!confirm('Impor akan mengganti daftar karyawan yang saat ini tersimpan. Lanjutkan?'))return;return importRows(rows).catch(err=>toast(err.message||'Gagal mengimpor.'))}catch(err){toast(err.message||'Gagal membaca file.')}finally{i.value=''}};if(/\.csv$|\.txt$/i.test(f.name))r.readAsText(f);else r.readAsArrayBuffer(f)}
 function demo(){if(S.people.length&&!confirm('Ganti data peserta yang ada dengan data demo?'))return;const A=['Budi','Siti','Agus','Intan','Rizky','Wulan','Bayu','Dewi','Ahmad','Putri'],B=['Santoso','Rahayu','Wijaya','Nugroho','Pratama','Kusuma','Utami','Setiawan'];
 uploadPeople(Array.from({length:300},(_,i)=>({bc:String(i+1).padStart(4,'0'),nama:A[rn(10)]+' '+B[rn(8)],nik:String(100000+rn(900000)),mk:rn(48)/2,category:rn(2)?'Permanent':'Contract',employmentStatus:'Aktif',in:i<240,inAt:i<240?new Date().toISOString():null}))).catch(e=>toast(e.message))}
+document.addEventListener('pointerdown',()=>Snd.unlock(),{once:true});
 render();

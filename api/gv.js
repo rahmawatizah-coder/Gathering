@@ -63,19 +63,25 @@ async function route(b) {
   const a = b.action;
   if (a === 'login') {
     const nm = String(b.username || '').trim(), pw = String(b.password || '');
-    let role = null, name = nm;
-    if (nm && same(pw, PIC_PW)) role = 'pic';
+    let role = null, name = nm.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30);
+    const dev = String(b.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || crypto.randomBytes(4).toString('hex'); // id perangkat
+    if (nm && name && same(pw, PIC_PW)) role = 'pic';
     else if (nm.toLowerCase() === PAN_USER.toLowerCase() && same(pw, PAN_PW)) { role = 'panitia'; name = PAN_USER; }
     if (!role) { await sleep(400); throw err(401, 'Username atau password salah'); }
     if (role !== b.gate) throw err(403, 'Akun ini bukan akun ' + (b.gate === 'pic' ? 'PIC' : 'Panitia') + '. Gunakan gate yang sesuai.');
-    return { u: name, r: role, token: sign({ u: name, r: role, exp: Date.now() + TTL }) };
+    return { u: name, r: role, d: dev, token: sign({ u: name, r: role, d: dev, exp: Date.now() + TTL }) };
   }
   const u = verify(b.token);
   if (!u) throw err(401, 'Sesi berakhir');
   const needPanitia = () => { if (u.r !== 'panitia') throw err(403, 'Hanya Panitia yang boleh melakukan ini'); };
+  const by = u.u + '#' + (u.d || 'x'); // pemindai = nama + id perangkat (PIC hanya melihat hasil scan miliknya)
+  const enc = encodeURIComponent;
+  // PIC hanya menerima data minimum; siapa pemindainya hanya untuk Panitia
+  const view = r => { const c = toClient(r); if (u.r === 'panitia') return c; return { bc: c.bc, nama: c.nama, nik: c.nik, mk: c.mk, in: c.in, inAt: c.inAt }; };
 
   switch (a) {
     case 'stats':
+      needPanitia();
       return { total: await count(''), scanned: await count('&scanned=eq.true') };
 
     case 'list': {
@@ -89,15 +95,35 @@ async function route(b) {
       return { people };
     }
 
-    case 'checkin': { // atomik: hanya berhasil jika belum pernah scan
+    case 'lookup': { // cek data saja (TIDAK menyimpan): PIC memastikan barcode benar sebelum menekan Kirim
+      if (u.r === 'pic' && !isOpen()) return { status: 'closed' };
+      const key = nikFromCode(b.code);
+      if (!SAFE.test(key)) return { status: 'none' };
+      const ex = await sb(`people?or=(bc.eq.${key},nik.eq.${key})&limit=1`);
+      if (!ex || !ex.length) return { status: 'none' };
+      return ex[0].scanned ? { status: 'dup', person: view(ex[0]), mine: ex[0].scanned_by === by } : { status: 'ready', person: view(ex[0]) };
+    }
+
+    case 'checkin': { // atomik: hanya berhasil jika belum pernah scan (aman walau 2 perangkat menekan Kirim bersamaan)
       if (u.r === 'pic' && !isOpen()) return { status: 'closed' };
       const key = nikFromCode(b.code);
       if (!SAFE.test(key)) return { status: 'none' };
       const f = `or=(bc.eq.${key},nik.eq.${key})`;
-      const got = await sb(`people?${f}&scanned=eq.false`, { method: 'PATCH', body: { scanned: true, scanned_at: new Date().toISOString(), scanned_by: u.u }, prefer: 'return=representation' });
-      if (got && got.length) return { status: 'ok', person: toClient(got[0]) };
+      const got = await sb(`people?${f}&scanned=eq.false`, { method: 'PATCH', body: { scanned: true, scanned_at: new Date().toISOString(), scanned_by: by }, prefer: 'return=representation' });
+      if (got && got.length) return { status: 'ok', person: view(got[0]) };
       const ex = await sb(`people?${f}&limit=1`);
-      return ex && ex.length ? { status: 'dup', person: toClient(ex[0]) } : { status: 'none' };
+      return ex && ex.length ? { status: 'dup', person: view(ex[0]), mine: ex[0].scanned_by === by } : { status: 'none' };
+    }
+
+    case 'mine': { // hasil scan milik perangkat/login ini saja
+      const [rows, n] = await Promise.all([sb(`people?select=*&scanned_by=eq.${enc(by)}&order=scanned_at.desc&limit=50`), count('&scanned_by=eq.' + enc(by))]);
+      return { count: n, list: (rows || []).map(view) };
+    }
+
+    case 'scans': { // Panitia: semua hasil scan dari semua perangkat
+      needPanitia();
+      const [rows, total, scanned] = await Promise.all([sb('people?select=*&scanned=eq.true&order=scanned_at.desc&limit=60'), count(''), count('&scanned=eq.true')]);
+      return { total, scanned, list: (rows || []).map(toClient) };
     }
 
     case 'win': { // atomik: satu peserta hanya bisa menang sekali

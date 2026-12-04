@@ -19,3 +19,8 @@ create index if not exists people_nik_idx on public.people (nik);
 
 -- Kunci akses: tabel hanya bisa dibuka oleh fungsi server (service key), bukan langsung dari browser.
 alter table public.people enable row level security;
+
+-- OPSIONAL (disarankan, aman dijalankan ulang): mempercepat riwayat scan per perangkat & daftar scan terbaru
+create index if not exists people_scanned_at_idx on public.people (scanned_at desc);
+create index if not exists people_scanned_by_idx on public.people (scanned_by);
+-- Tidak ada kolom baru. Pemindai tercatat di kolom scanned_by dengan format "NamaPIC#idperangkat".

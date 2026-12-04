@@ -54,3 +54,9 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 .rs{overflow-wrap:anywhere}.rs .rn{font-size:clamp(1.5rem,5vw,2.4rem);line-height:1.15;margin:.35rem 0}.rs .rk{margin:.2rem 0 .4rem}.rs .rk small{display:block;color:var(--m);letter-spacing:.12em}.rs .rk b{font-size:clamp(1.4rem,4.5vw,2.2rem);letter-spacing:.08em;color:#ffc83d}#hl li{overflow-wrap:anywhere}
 
 .rs{overflow-wrap:break-word;word-break:normal}.rs .rn{font-size:clamp(1.15rem,4.2vw,2rem)}.rs .rk b{font-size:clamp(1.3rem,4.6vw,2.1rem)}
+
+.rs.pv{background:rgba(255,200,61,.12);border-color:#ffc83d;color:#fff}.rs.wait{border-color:var(--l);color:#fff}
+.rb{display:flex;gap:10px;margin-top:10px}.rb .btn{flex:1;width:auto;margin-top:0}
+.ub button.sn{background:#5a34d6;font-size:1rem;padding:.4rem .8rem}
+#hl li small{font-size:.78rem}
+@media(max-width:760px){.two{grid-template-columns:1fr!important}.rb .btn{padding:.9rem .5rem}}
