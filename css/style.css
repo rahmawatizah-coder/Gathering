@@ -60,3 +60,11 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 .ub button.sn{background:#5a34d6;font-size:1rem;padding:.4rem .8rem}
 #hl li small{font-size:.78rem}
 @media(max-width:760px){.two{grid-template-columns:1fr!important}.rb .btn{padding:.9rem .5rem}}
+
+/* Layar counting: hanya deretan digit besar di tengah (tanpa kotak nomor di kanan) */
+.si .sg{display:block}
+.si .tiles{gap:clamp(6px,1.3vw,18px);flex-wrap:nowrap}
+.si .tiles span{width:clamp(42px,12.5vw,150px);height:clamp(64px,19vw,215px);font-size:clamp(2.1rem,9vw,6.6rem);border-radius:clamp(10px,2vw,20px);border-width:3px;box-shadow:0 0 40px rgba(255,200,61,.22)}
+.si .tiles .lk{animation:pk2 .4s ease-out;box-shadow:0 0 50px rgba(255,200,61,.55)}
+@keyframes pk2{0%{transform:translateY(-14px) scale(.85)}60%{transform:scale(1.1)}100%{transform:none}}
+.si .note{font-size:clamp(1.05rem,2.4vw,1.5rem);margin-top:clamp(22px,4vw,40px);padding:.5rem 1.6rem}

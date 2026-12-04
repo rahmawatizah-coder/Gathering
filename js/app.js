@@ -79,14 +79,14 @@ if(left(p)<=0){busy=false;return toast('Kuota hadiah ini sudah terpenuhi')}
 const c=pool[rn(pool.length)];try{const r=await api('win',{bc:c.bc,pid:p.id});c.win=true;c.at=r.person.at;c.pid=p.id;w=c}catch(e){if(e.message!=='CONFLICT')throw e}}
 if(!w){busy=false;return toast('Gagal memilih pemenang, coba lagi')}}catch(e){busy=false;return toast(e.message)}
 const n=w.nik.length,o=$('ov');o.className='ov show';
-o.innerHTML=`<div class="si"><h2>Pengundian Sedang Berlangsung...</h2><div class="sg"><div><div class="tiles" id="tl">${'<span class="q">?</span>'.repeat(n)}</div><div class="note" id="nt"></div></div><div class="sr">👑<br><div class="big dim" id="bn">????</div><div class="bd" id="bd" hidden></div></div></div><div class="bar"><i id="pb"></i></div></div>`;
-const t0=Date.now(),SH=5000,RV=5000,sec=ms=>Math.max(0,Math.ceil(ms/1000));
+o.innerHTML=`<div class="si"><h2>Pengundian Sedang Berlangsung...</h2><div class="sg"><div class="tiles" id="tl">${Array.from({length:n},()=>'<span>'+rn(10)+'</span>').join('')}</div><div class="note" id="nt"></div></div><div class="bar"><i id="pb"></i></div></div>`;
+const T=[...$('tl').children];const t0=Date.now(),SH=5000,RV=5000,sec=ms=>Math.max(0,Math.ceil(ms/1000));
 const pb=setInterval(()=>$('pb').style.width=Math.min(100,(Date.now()-t0)/(SH+RV)*100)+'%',100);
-let tk=0;Snd.riser(SH/1000);const t1=setInterval(()=>{if(tk++%2==0)Snd.tick((Date.now()-t0)/SH);$('bn').textContent=pool[rn(pool.length)].bc;$('nt').textContent=`Mengacak Nomor... (${sec(SH-(Date.now()-t0))} detik)`},55);
+let tk=0;Snd.riser(SH/1000);const t1=setInterval(()=>{if(tk++%2==0)Snd.tick((Date.now()-t0)/SH);T.forEach(s=>s.textContent=rn(10));$('nt').textContent=`Mengacak Nomor... (${sec(SH-(Date.now()-t0))} detik)`},55);
 await sleep(SH);clearInterval(t1);Snd.hit();
-const T=[...$('tl').children];T.forEach(s=>s.className='');$('bn').textContent=w.bc;$('bn').className='big';$('bd').hidden=false;$('nt').textContent='Menampilkan NIK...';
+T.forEach(s=>s.className='');$('nt').textContent='Menampilkan NIK...';
 const r0=Date.now(),per=RV/n;let lk=0;
-await new Promise(d=>{const t=setInterval(()=>{const e=Date.now()-r0,k=Math.min(n,Math.floor(e/per));if(k>lk){for(let j=lk;j<k;j++)Snd.lock(j,n);lk=k}T.forEach((s,i)=>{if(i<k){s.className='lk';s.textContent=w.nik[i]}else s.textContent=rn(10)});$('bd').textContent=`Pemenang Undian! (${sec(RV-e)} detik)`;if(e>=RV){clearInterval(t);d()}},55)});
+await new Promise(d=>{const t=setInterval(()=>{const e=Date.now()-r0,k=Math.min(n,Math.floor(e/per));if(k>lk){for(let j=lk;j<k;j++)Snd.lock(j,n);lk=k}T.forEach((s,i)=>{if(i<k){s.className='lk';s.textContent=w.nik[i]}else s.textContent=rn(10)});$('nt').textContent=`Menampilkan NIK... (${sec(RV-e)} detik)`;if(e>=RV){clearInterval(t);d()}},55)});
 clearInterval(pb);await sleep(500);
 o.className='ov show wn';
 o.innerHTML=`<div class="ww"><h2>Selamat kepada Pemenang!</h2><div class="wb"><div class="pd">${giftIcon(p)}</div><dl class="wc" style="margin:0"><div><dt>Nama</dt><dd>${esc(w.nama)}</dd></div><div><dt>NIK</dt><dd class="mo">${esc(w.nik)}</dd></div><div><dt>Hadiah</dt><dd>${esc(p.nama)}</dd></div></dl></div><button class="btn g" onclick="cw()">Lanjut ke Pengundian Berikutnya →</button></div>`;
@@ -158,7 +158,9 @@ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff
 // CAT_MODE='masakerja' : Kat.1 = masa kerja > 3 tahun | Kat.2 = 1 s/d 3 tahun | Kat.3 = < 1 tahun  (tanpa melihat Permanent/Contract)
 const CAT_MODE='permanent';
 const CAT_TXT=CAT_MODE=='masakerja'?{1:'Masa kerja di atas 3 tahun',2:'Masa kerja 1 sampai 3 tahun',3:'Masa kerja di bawah 1 tahun'}:{1:'Category Permanent / Permanent Salaried (berapa pun masa kerja)',2:'Bukan Permanent, masa kerja minimal 1 tahun',3:'Bukan Permanent, masa kerja di bawah 1 tahun'};
-const personCat=x=>{const y=Number(x.mk)||0;if(CAT_MODE=='masakerja')return y>3?1:y>=1?2:3;return isPermanent(x)?1:y>=1?2:3};
+// NIK yang dipaksa masuk Kategori 3 (override manual, mengalahkan aturan otomatis)
+const FORCE_CAT3=new Set(['621063','621119','620027','621293','621409','622276','621868','622891','620331','621109','621333','621261','620049','621146','622248','621259','621523','620012','620024','622954','623057','621960','621434','621862']);
+const personCat=x=>{if(FORCE_CAT3.has(String(x.nik||'').trim()))return 3;const y=Number(x.mk)||0;if(CAT_MODE=='masakerja')return y>3?1:y>=1?2:3;return isPermanent(x)?1:y>=1?2:3};
 const GIFT_RULES=[
 {no:'01',nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kategori:'Kategori 1',syarat:CAT_TXT[1]},
 {no:'02',nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kategori:'Kategori 1',syarat:CAT_TXT[1]},

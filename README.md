@@ -53,3 +53,5 @@ Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 **Berkas yang berubah:** `api/gv.js` (aksi baru `lookup`, `mine`, `scans`), `js/app.js`, `js/sound.js` (baru), `css/style.css`, `index.html`, `supabase.sql` (indeks opsional).
 
 **Catatan menjalankan lokal:** login dan scan memakai API (`/api/gv`), jadi tidak berfungsi hanya dengan Live Server. Jalankan lewat `npx vercel dev`, atau uji langsung di alamat Vercel setelah deploy.
+
+- **Override Kategori 3 manual:** 24 NIK tertentu selalu masuk Kategori 3 apa pun aturan otomatisnya. Daftarnya ada di konstanta `FORCE_CAT3` pada `js/app.js`.
