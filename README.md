@@ -54,4 +54,8 @@ Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 
 **Catatan menjalankan lokal:** login dan scan memakai API (`/api/gv`), jadi tidak berfungsi hanya dengan Live Server. Jalankan lewat `npx vercel dev`, atau uji langsung di alamat Vercel setelah deploy.
 
-- **Override Kategori 3 manual:** 24 NIK tertentu selalu masuk Kategori 3 apa pun aturan otomatisnya. Daftarnya ada di konstanta `FORCE_CAT3` pada `js/app.js`.
+## Pembaruan: rentang tampilan data & hadiah bisa di-scroll
+
+- **Rentang tampilan** di menu **Hasil & Data**, untuk tabel *Hasil Pengundian* dan tabel *Peserta*: pilih **Rentang** (mis. 1–50, 51–100, ...), atur **Per halaman** (25/50/100/200/500), atau pakai **‹ Sebelumnya / Berikutnya ›**. Keterangan "Menampilkan X–Y dari Z" selalu tampil. Nomor urut tetap berlanjut (halaman 2 mulai dari 51). Saat mengetik di kolom cari, total dan rentang menyesuaikan hasil pencarian. Penyegaran otomatis tidak mengembalikan Anda ke halaman 1. Sebelumnya tabel Peserta hanya menampilkan 100 baris pertama.
+- **Hadiah bisa di-scroll ke bawah**: di halaman **Undian**, daftar hadiah kini berupa kisi yang digulir ke bawah (bukan geser samping dengan panah); posisi gulir tetap saat Anda memilih hadiah. Di **Hasil & Data**, daftar hadiah juga dibatasi tinggi dan bisa digulir sehingga form "Tambah hadiah" tetap terlihat.
+- Tampilan HP: form tambah hadiah tidak lagi membuat halaman melebar ke samping.

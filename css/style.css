@@ -68,3 +68,19 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 .si .tiles .lk{animation:pk2 .4s ease-out;box-shadow:0 0 50px rgba(255,200,61,.55)}
 @keyframes pk2{0%{transform:translateY(-14px) scale(.85)}60%{transform:scale(1.1)}100%{transform:none}}
 .si .note{font-size:clamp(1.05rem,2.4vw,1.5rem);margin-top:clamp(22px,4vw,40px);padding:.5rem 1.6rem}
+
+/* ---- rentang tampilan tabel ---- */
+.pgr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px;font-size:.9rem}
+.pgr .sp{flex:1}.pgr label{display:flex;align-items:center;gap:6px;margin:0;color:var(--m);font-size:.85rem;white-space:nowrap}
+.pgr select{width:auto;min-width:0;padding:.4rem .7rem;border-radius:10px;font-size:.9rem}
+.pgr .btn{width:auto;margin:0;padding:.45rem 1rem;font-size:.88rem}
+.pgr .btn[disabled]{opacity:.4;cursor:not-allowed}
+.tw{max-height:520px}.tw th{position:sticky;top:0;z-index:1;background:#2a1a66}
+/* ---- hadiah: daftar yang bisa di-scroll ke bawah ---- */
+.car .pr,#pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;max-height:330px;overflow-y:auto;overflow-x:hidden;padding:4px 8px 4px 2px;position:relative;flex:1;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#7a4cff transparent;overscroll-behavior:contain}
+.car .pz{flex:none;width:auto}
+#pr::-webkit-scrollbar,.pls::-webkit-scrollbar{width:10px}#pr::-webkit-scrollbar-thumb,.pls::-webkit-scrollbar-thumb{background:#7a4cff;border-radius:9px}#pr::-webkit-scrollbar-track,.pls::-webkit-scrollbar-track{background:rgba(255,255,255,.06);border-radius:9px}
+.pls{max-height:380px;overflow-y:auto;padding-right:8px;margin-bottom:14px;position:relative;scrollbar-width:thin;scrollbar-color:#7a4cff transparent}
+@media(max-width:560px){.pgr .sp{display:none}.pgr label,.pgr .btn{flex:1}}
+.two>*,.card{min-width:0}
+@media(max-width:560px){.fg{grid-template-columns:1fr!important}.fg>*{grid-column:auto!important}}
