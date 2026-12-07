@@ -74,7 +74,7 @@ async function route(b) {
   const u = verify(b.token);
   if (!u) throw err(401, 'Sesi berakhir');
   const needPanitia = () => { if (u.r !== 'panitia') throw err(403, 'Hanya Panitia yang boleh melakukan ini'); };
-  const by = u.u + '#' + (u.d || 'x'); // pemindai = nama + id perangkat (PIC hanya melihat hasil scan miliknya)
+  const by = u.u + '#' + (u.r === 'panitia' ? 'P' : '') + (u.d || 'x'); // 'P' = scan oleh Panitia (untuk rekap Excel) // pemindai = nama + id perangkat (PIC hanya melihat hasil scan miliknya)
   const enc = encodeURIComponent;
   // PIC hanya menerima data minimum; siapa pemindainya hanya untuk Panitia
   const view = r => { const c = toClient(r); if (u.r === 'panitia') return c; return { bc: c.bc, nama: c.nama, nik: c.nik, mk: c.mk, in: c.in, inAt: c.inAt }; };
@@ -113,6 +113,14 @@ async function route(b) {
       if (got && got.length) return { status: 'ok', person: view(got[0]) };
       const ex = await sb(`people?${f}&limit=1`);
       return ex && ex.length ? { status: 'dup', person: view(ex[0]), mine: ex[0].scanned_by === by } : { status: 'none' };
+    }
+
+    case 'find': { // Panitia: cari peserta menurut NAMA (scan manual saat barcode hilang / rusak)
+      needPanitia();
+      const qq = String(b.q || '').replace(/[^\p{L}\p{N} .'-]/gu, ' ').trim().slice(0, 40), toks = qq.split(/\s+/).filter(Boolean).slice(0, 4);
+      if (qq.length < 2 || !toks.length) return { list: [] };
+      const rows = await sb(`people?select=*&${toks.map(t => 'nama=ilike.*' + enc(t) + '*').join('&')}&order=nama.asc&limit=16`);
+      return { list: (rows || []).map(toClient) };
     }
 
     case 'mine': { // hasil scan milik perangkat/login ini saja

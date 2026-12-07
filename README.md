@@ -59,3 +59,20 @@ Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 - **Rentang tampilan** di menu **Hasil & Data**, untuk tabel *Hasil Pengundian* dan tabel *Peserta*: pilih **Rentang** (mis. 1–50, 51–100, ...), atur **Per halaman** (25/50/100/200/500), atau pakai **‹ Sebelumnya / Berikutnya ›**. Keterangan "Menampilkan X–Y dari Z" selalu tampil. Nomor urut tetap berlanjut (halaman 2 mulai dari 51). Saat mengetik di kolom cari, total dan rentang menyesuaikan hasil pencarian. Penyegaran otomatis tidak mengembalikan Anda ke halaman 1. Sebelumnya tabel Peserta hanya menampilkan 100 baris pertama.
 - **Hadiah bisa di-scroll ke bawah**: di halaman **Undian**, daftar hadiah kini berupa kisi yang digulir ke bawah (bukan geser samping dengan panah); posisi gulir tetap saat Anda memilih hadiah. Di **Hasil & Data**, daftar hadiah juga dibatasi tinggi dan bisa digulir sehingga form "Tambah hadiah" tetap terlihat.
 - Tampilan HP: form tambah hadiah tidak lagi membuat halaman melebar ke samping.
+
+## Pembaruan: pencarian nama & rekap PIC di Excel
+
+**Pencarian nama** (tidak peka huruf besar/kecil, urutan kata bebas, mis. "sri wulan" cocok dengan "Wulan Sri Rahayu"):
+- **Scan Peserta (Panitia)**: kolom *"Barcode hilang / rusak? Cari nama peserta"*. Ketik minimal 2 huruf, pilih orangnya, lalu data diperiksa dan disimpan lewat tombol **Kirim** seperti scan biasa. Daftar hasil menampilkan status *Sudah scan / Belum scan* (dan siapa yang men-scan). Maksimal 15 hasil teratas, ketik nama lebih lengkap untuk mempersempit. PIC tidak punya fitur ini (hanya kamera) dan server menolak permintaannya.
+- **Hasil & Data -> Hasil Pengundian**: cari menurut nama pemenang, NIK, atau nama hadiah.
+- **Hasil & Data -> Peserta**: cari menurut nama, NIK, atau nomor undian.
+
+**Export Excel kini `.xlsx` dengan 4 sheet** (dibuat langsung di browser, tidak butuh internet):
+1. **Pemenang**: No, Nama, NIK, Hadiah, Tanggal, Jam.
+2. **Rekap PIC**: Peran, Nama, Tanggal, Jumlah Scan (orang), Scan Pertama, Scan Terakhir, plus baris TOTAL.
+3. **Scan per PIC**: per blok, nama PIC, **di bawahnya tanggal**, lalu jumlah scan dan daftar orang yang di-scan (No, Nama Peserta, NIK, Jam Scan, Perangkat). Satu PIC yang bekerja di dua tanggal punya dua blok.
+4. **Semua Scan**: satu daftar (Peran, Nama PIC, Tanggal, Jam, Nama Peserta, NIK, Perangkat) yang mudah difilter.
+
+Catatan: rekap dibuat dari data scan yang tersimpan. Seorang PIC yang login tetapi belum men-scan siapa pun tidak muncul, karena aplikasi tidak menyimpan catatan login terpisah. Scan oleh akun Panitia diberi peran **Panitia**, bukan PIC. Scan lama yang dibuat sebelum pembaruan ini ditandai Panitia hanya jika namanya `Committee`.
+
+**Berkas yang berubah:** `api/gv.js` (aksi `find`, penanda scan Panitia), `js/app.js`, `js/xlsx-lite.js` (baru), `css/style.css`, `index.html`.

@@ -84,3 +84,11 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 @media(max-width:560px){.pgr .sp{display:none}.pgr label,.pgr .btn{flex:1}}
 .two>*,.card{min-width:0}
 @media(max-width:560px){.fg{grid-template-columns:1fr!important}.fg>*{grid-column:auto!important}}
+
+/* ---- pencarian nama ---- */
+.sq{margin:4px 0 10px}
+.nmb{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}.nmb label{display:block;margin-bottom:6px;font-size:.88rem}
+.nr{margin-top:10px;max-height:270px;overflow-y:auto;display:grid;gap:8px;scrollbar-width:thin;scrollbar-color:#7a4cff transparent}
+.nri{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--c);border:1.5px solid var(--ln);color:#fff;border-radius:14px;padding:10px 14px;width:100%}
+.nri:hover,.nri:focus-visible{border-color:var(--g)}.nri b{display:block}.nri small{display:block;font-size:.78rem}
+.nri i{font-style:normal;font-size:.74rem;padding:3px 10px;border-radius:99px;background:rgba(255,200,61,.18);color:#ffd966;white-space:nowrap}.nri i.on{background:rgba(45,226,166,.18);color:#aaf5db}
