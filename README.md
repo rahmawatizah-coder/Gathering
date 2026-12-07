@@ -76,3 +76,7 @@ Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 Catatan: rekap dibuat dari data scan yang tersimpan. Seorang PIC yang login tetapi belum men-scan siapa pun tidak muncul, karena aplikasi tidak menyimpan catatan login terpisah. Scan oleh akun Panitia diberi peran **Panitia**, bukan PIC. Scan lama yang dibuat sebelum pembaruan ini ditandai Panitia hanya jika namanya `Committee`.
 
 **Berkas yang berubah:** `api/gv.js` (aksi `find`, penanda scan Panitia), `js/app.js`, `js/xlsx-lite.js` (baru), `css/style.css`, `index.html`.
+
+## Ikon web (logo Z)
+Logo **Z** (badge emas–oranye, huruf Z ungu miring) dipakai sebagai ikon: ikon tab browser (`favicon.ico` + `icons/favicon.svg`), ikon layar utama iPhone (`icons/apple-touch-icon.png`), ikon Android/PWA (`icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png`), dan `site.webmanifest` (nama aplikasi hanya **"Z"**, warna tema ungu tua). Semua sudah ditautkan di `<head>` pada `index.html`.
+Untuk mengganti dengan logo resmi: timpa file-file di folder `icons/` dan `favicon.ico` dengan nama yang sama. Jika browser masih menampilkan ikon lama, hapus cache atau buka di jendela penyamaran (ikon di tab di-cache cukup lama).
