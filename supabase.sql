@@ -24,3 +24,14 @@ alter table public.people enable row level security;
 create index if not exists people_scanned_at_idx on public.people (scanned_at desc);
 create index if not exists people_scanned_by_idx on public.people (scanned_by);
 -- Tidak ada kolom baru. Pemindai tercatat di kolom scanned_by dengan format "NamaPIC#idperangkat".
+
+
+-- Kontrol akses website (aktif/nonaktif) yang berlaku untuk semua perangkat.
+create table if not exists public.site_settings (
+  key text primary key,
+  value boolean not null default true
+);
+alter table public.site_settings enable row level security;
+insert into public.site_settings (key, value)
+values ('website_enabled', true)
+on conflict (key) do nothing;

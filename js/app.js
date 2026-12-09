@@ -28,7 +28,7 @@ if(S.v!==2){S.prizes.forEach(p=>{if(p.id>=1&&p.id<=13)Object.assign(p,RULE_DEF(p
 S.people=[];S.stats=null;S.loaded=false;
 const save=()=>localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}));
 let U=null;try{U=JSON.parse(sessionStorage.gv)}catch{}
-let V=U?(U.r=='pic'?'scan':'draw'):'home',busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='',pend=null,sending=false,qh='';
+let V=U?(U.r=='pic'?'scan':'draw'):'home',accessEnabled=true,busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='',pend=null,sending=false,qh='';
 const DEV=(()=>{let d='';try{d=localStorage.gvdev||''}catch{}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{localStorage.gvdev=d}catch{}}return d})();
 const byName=b=>{const[n,d]=String(b||'').split('#');return n+(d?' ('+d.slice(0,4)+')':'')};
 const wib=(d=new Date())=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p};
@@ -40,7 +40,7 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clear
 const go=v=>{V=v;pend=null;render()};
 async function api(action,data){let r;try{r=await fetch('/api/gv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:U&&U.t,...data})})}catch{throw Error('Tidak bisa terhubung ke server. Periksa internet.')}
 let j={};try{j=await r.json()}catch{}
-if(r.status==401&&U&&action!='login'){out();toast('Sesi berakhir, silakan login lagi');throw Error('Sesi berakhir')}
+if((r.status==401||r.status==423)&&U&&action!='login'&&action!='access_get'){out();toast(r.status==423?'Website sedang dinonaktifkan oleh Admin.':'Sesi berakhir, silakan login lagi');throw Error(r.status==423?'Website dinonaktifkan':'Sesi berakhir')}
 if(!r.ok)throw Error(j.error||'Server error '+r.status);return j}
 let syncErr=false;
 async function refresh(){if(!U)return;try{if(U.r=='panitia'){if(V=='scan')S.sc=await api('scans');else S.people=(await api('list')).people}else{S.mine=await api('mine')}syncErr=false;const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
@@ -56,17 +56,33 @@ else if(V=='data'){if($('hw'))hwr();if($('pl'))fl()}}
 const tsnd=b=>{b.textContent=Snd.toggle()?'🔊':'🔇'};
 const out=()=>{sessionStorage.clear();U=null;V='home';pend=null;H=[];S.people=[];S.mine=null;S.sc=null;S.stats=null;S.loaded=false;renderView()};
 
-function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button class="sn" title="Suara" onclick="tsnd(this)">${Snd.isOn()?'🔊':'🔇'}</button><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
+function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button class="sn" title="Suara" onclick="tsnd(this)">${Snd.isOn()?'🔊':'🔇'}</button><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data'],['access','Kontrol Web']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
 function render(){renderView();refresh()}
-function renderView(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():dataV())+'</div>';if(U&&V=='data'){hwr();fl()}if(U&&V=='draw')keepPrize()}
+function renderView(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():V=='access'?accessV():dataV())+'</div>';if(U&&V=='data'){hwr();fl()}if(U&&V=='draw')keepPrize();if(!U)loadAccessStatus();if(U&&V=='access')loadAccess()}
 function keepPrize(){const r=$('pr'),o=r&&r.querySelector('.pz.on');if(r&&o)r.scrollTop=Math.max(0,o.offsetTop-(r.clientHeight-o.offsetHeight)/2)}
 
+/* ---------- Kontrol akses website ---------- */
+async function loadAccessStatus(){
+ try{const r=await api('access_status');accessEnabled=r.enabled;const e=$('webstatus');if(e)e.textContent=accessEnabled?'🟢 Website sedang aktif':'🔴 Website sedang dinonaktifkan oleh Admin';
+ const btns=document.querySelectorAll('.gates button');btns.forEach(b=>{b.disabled=!accessEnabled;b.title=accessEnabled?'':'Akses website sedang dinonaktifkan'});}
+ catch(e){const el=$('webstatus');if(el)el.textContent='Status website tidak dapat diperiksa.'}
+}
+function accessV(){
+ return hdr('access')+`<div class="card"><h2>Kontrol Akses Website</h2><p class="m">Pengaturan ini berlaku untuk semua perangkat yang membuka website.</p><div class="st"><small>Status saat ini</small><b id="accessLabel">${accessEnabled?'🟢 AKTIF':'🔴 NONAKTIF'}</b></div><p id="accessDesc" class="m">${accessEnabled?'Pengguna dapat membuka halaman login PIC dan Panitia.':'Pengguna tidak dapat login atau menggunakan fitur website.'}</p><div class="bs"><button class="btn g" onclick="setAccess(true)" ${accessEnabled?'disabled':''}>Aktifkan Website</button><button class="btn r" onclick="setAccess(false)" ${!accessEnabled?'disabled':''}>Nonaktifkan Website</button></div><p class="m">Catatan: ketika website dinonaktifkan, sesi PIC dan Panitia yang sedang berjalan juga akan ditolak. Admin dapat mengaktifkannya kembali dari sesi Panitia yang masih terbuka.</p></div>`
+}
+async function loadAccess(){try{const r=await api('access_get');accessEnabled=r.enabled;const a=$('accessLabel'),d=$('accessDesc');if(a)a.textContent=accessEnabled?'🟢 AKTIF':'🔴 NONAKTIF';if(d)d.textContent=accessEnabled?'Pengguna dapat membuka halaman login PIC dan Panitia.':'Pengguna tidak dapat login atau menggunakan fitur website.';const b=document.querySelectorAll('.bs button');if(b.length>=2){b[0].disabled=accessEnabled;b[1].disabled=!accessEnabled}}catch(e){toast(e.message)}}
+async function setAccess(enabled){
+ if(!confirm(enabled?'Aktifkan kembali website untuk semua pengguna?':'Nonaktifkan akses website untuk semua pengguna?'))return;
+ try{const r=await api('access_set',{enabled});accessEnabled=r.enabled;renderView();toast(enabled?'Website berhasil diaktifkan.':'Website berhasil dinonaktifkan.')}
+ catch(e){toast(e.message)}
+}
+
 /* ---------- Login ---------- */
-function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p>
+function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p><p id="webstatus" class="m">Memeriksa status website...</p>
 <div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p><button class="btn g" onclick="lg('pic')">Scan Sekarang</button></div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p><button class="btn g" onclick="lg('panitia')">Masuk sebagai Panitia</button></div></div></div>`}
-function lg(g){gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
+function lg(g){if(!accessEnabled)return toast('Website sedang dinonaktifkan oleh Admin.');gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
 async function dl(e){e.preventDefault();const nm=$('lu').value.trim(),pw=$('lp').value;$('le').textContent='Memeriksa...';
-try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':'draw';S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
+try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':(r.enabled===false?'access':'draw');S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
 
 /* ---------- Undian ---------- */
 const rowH=x=>`<tr><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`;

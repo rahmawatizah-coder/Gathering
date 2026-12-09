@@ -59,21 +59,36 @@ const toDb = (r, bc) => ({
 });
 
 /* ---------- aksi ---------- */
+async function getAccess() {
+  const rows = await sb('site_settings?select=value&key=eq.website_enabled&limit=1');
+  return !rows || !rows.length ? true : rows[0].value !== false;
+}
 async function route(b) {
   const a = b.action;
+  if (a === 'access_status') return { enabled: await getAccess() };
   if (a === 'login') {
     const nm = String(b.username || '').trim(), pw = String(b.password || '');
+    const siteEnabled = await getAccess();
     let role = null, name = nm.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30);
     const dev = String(b.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || crypto.randomBytes(4).toString('hex'); // id perangkat
     if (nm && name && same(pw, PIC_PW)) role = 'pic';
     else if (nm.toLowerCase() === PAN_USER.toLowerCase() && same(pw, PAN_PW)) { role = 'panitia'; name = PAN_USER; }
     if (!role) { await sleep(400); throw err(401, 'Username atau password salah'); }
     if (role !== b.gate) throw err(403, 'Akun ini bukan akun ' + (b.gate === 'pic' ? 'PIC' : 'Panitia') + '. Gunakan gate yang sesuai.');
-    return { u: name, r: role, d: dev, token: sign({ u: name, r: role, d: dev, exp: Date.now() + TTL }) };
+    if (!siteEnabled && role !== 'panitia') throw err(423, 'Website sedang dinonaktifkan oleh Admin.');
+    return { u: name, r: role, d: dev, enabled: siteEnabled, token: sign({ u: name, r: role, d: dev, exp: Date.now() + TTL }) };
   }
   const u = verify(b.token);
   if (!u) throw err(401, 'Sesi berakhir');
   const needPanitia = () => { if (u.r !== 'panitia') throw err(403, 'Hanya Panitia yang boleh melakukan ini'); };
+  if (a === 'access_get') { needPanitia(); return { enabled: await getAccess() }; }
+  if (a === 'access_set') {
+    needPanitia();
+    const enabled = !!b.enabled;
+    await sb('site_settings?on_conflict=key', { method: 'POST', body: { key: 'website_enabled', value: enabled }, prefer: 'resolution=merge-duplicates,return=minimal' });
+    return { enabled };
+  }
+  if (!(await getAccess())) throw err(423, 'Website sedang dinonaktifkan oleh Admin.');
   const by = u.u + '#' + (u.r === 'panitia' ? 'P' : '') + (u.d || 'x'); // 'P' = scan oleh Panitia (untuk rekap Excel) // pemindai = nama + id perangkat (PIC hanya melihat hasil scan miliknya)
   const enc = encodeURIComponent;
   // PIC hanya menerima data minimum; siapa pemindainya hanya untuk Panitia

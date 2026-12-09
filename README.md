@@ -81,3 +81,11 @@ Catatan: rekap dibuat dari data scan yang tersimpan. Seorang PIC yang login teta
 ## Ikon web (logo Z)
 Logo **Z** (badge emas–oranye, huruf Z ungu miring) dipakai sebagai ikon: ikon tab browser (`favicon.ico` + `icons/favicon.svg`), ikon layar utama iPhone (`icons/apple-touch-icon.png`), ikon Android/PWA (`icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png`), dan `site.webmanifest` (nama aplikasi hanya **"Z"**, warna tema ungu tua). Semua sudah ditautkan di `<head>` pada `index.html`.
 Untuk mengganti dengan logo resmi: timpa file-file di folder `icons/` dan `favicon.ico` dengan nama yang sama. Jika browser masih menampilkan ikon lama, hapus cache atau buka di jendela penyamaran (ikon di tab di-cache cukup lama).
+
+
+## Kontrol akses website (baru)
+- Panitia dapat membuka menu **Kontrol Web** untuk mengaktifkan atau menonaktifkan website.
+- Status disimpan pada tabel `site_settings` di Supabase sehingga berlaku untuk semua perangkat.
+- Saat dinonaktifkan, login baru ditolak dan permintaan API dari sesi yang sudah masuk juga ditolak.
+- Saat website nonaktif, login PIC ditolak, tetapi akun Panitia tetap dapat login khusus untuk membuka menu **Kontrol Web** dan mengaktifkan kembali website.
+- Jalankan tambahan SQL pada bagian akhir `supabase.sql` di Supabase SQL Editor sebelum deploy. Status awal otomatis **Aktif**.
