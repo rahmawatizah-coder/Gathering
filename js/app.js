@@ -165,7 +165,7 @@ function dataV(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);
 return hdr('data')+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp()">⬇ Export Excel</button><button class="btn" onclick="rst('win')">Reset Pemenang</button><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><input type="search" id="qh" class="sq" placeholder="Cari nama pemenang (atau NIK / hadiah)" value="${esc(qh)}" oninput="qh=this.value;PG.hs.p=0;hwr()" autocomplete="off"><div id="hwp"></div><div class="tw" id="hw"></div><p class="m">Tanggal dan jam dalam WIB. File Excel berisi sheet: Pemenang, Rekap PIC (jumlah scan tiap PIC per tanggal), Scan per PIC (nama PIC, tanggal, dan daftar orang yang di-scan), serta Semua Scan.</p></div>
 <div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Hadiah <small class="m">(${S.prizes.length})</small></h3><div class="pls">${S.prizes.map(x=>`<div class="pl"><span>${giftIcon(x)}</span><div><b>${esc(x.nama)}</b><br><small class="m">${esc(x.merk||'')}</small><br><small class="m">Terundi ${S.people.filter(y=>y.win&&y.pid==x.id).length} dari ${x.kuota}</small></div><button class="btn" onclick="ep(${x.id})">Edit</button><button class="btn r" onclick="dp(${x.id})">Hapus</button></div>`).join('')||'<p class="m">Belum ada hadiah.</p>'}</div>
 <form class="fg" onsubmit="return ap(event)"><div class="f"><label>Nama hadiah</label><input id="pn" maxlength="60" required placeholder="mis. Headphone"></div><div class="f"><label>Merek / tipe barang</label><input id="pmerk" maxlength="120" placeholder="Merek / tipe hadiah"></div><div><label>Jumlah</label><input id="pk" type="number" min="1" value="1" required></div><div><label>Ikon</label><select id="pi">${['📱','🚲','📺','💻','🎧','🎫','🧊','🎁'].map(e=>`<option>${e}</option>`).join('')}</select><input id="pimg" type="file" accept="image/*" style="margin-top:6px" onchange="readPrizeImage(this,'new')"><small class="m">Opsional: unggah foto ikon hadiah</small></div><div><label>Masa kerja min (tahun, opsional)</label><input id="pmin" type="number" step=".5" min="0"></div><div><label>Masa kerja maks (opsional)</label><input id="pmax" type="number" step=".5" min="0"></div><div class="f"><button class="btn g">Tambah hadiah</button></div></form></div>
-<div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Setiap peserta hanya masuk <b>1 kategori</b> (tidak tumpang tindih): Kategori 1 = ${CAT_TXT[1]}; Kategori 2 = ${CAT_TXT[2]}; Kategori 3 = ${CAT_TXT[3]}.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
+<div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Setiap peserta punya <b>1 kategori utama</b>: Kategori 1 = ${CAT_TXT[1]}; Kategori 2 = ${CAT_TXT[2]}; Kategori 3 = ${CAT_TXT[3]}. <b>Voucher Alfamart (No. 13) terbuka untuk semua karyawan</b> (masa kerja 0 tahun sampai maksimal), jadi peserta Kategori 1 dan 2 juga bisa mendapat Kategori 3.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
 <div class="card"><h3>Peserta</h3><input type="search" id="qp" class="sq" placeholder="Cari nama peserta (atau NIK / nomor undian)" autocomplete="off" value="${esc(q)}" oninput="q=this.value;PG.pl.p=0;fl()"><div id="plp"></div><div class="tw" id="pl"></div></div>`}
 async function clearExcelData(){if(!S.people.length)return toast('Data peserta sudah kosong.');const t=prompt('Tindakan ini menghapus seluruh data peserta hasil impor Excel maupun data demo. Data hadiah tetap tersimpan.\nKetik HAPUS DATA EXCEL untuk melanjutkan:');if(t!=='HAPUS DATA EXCEL')return t!==null&&toast('Dibatalkan: kata konfirmasi tidak sesuai');q='';try{await api('reset',{kind:'db'});await refresh();renderView();toast('Seluruh data peserta berhasil dihapus.')}catch(e){toast(e.message)}}
 async function rst(k){const w={win:'RESET',scan:'HAPUS SCAN',all:'RESET SEMUA',db:'HAPUS'}[k],m={win:'Menghapus semua pemenang (status scan tetap).',scan:'Menghapus RIWAYAT SCAN semua peserta (pemenang tetap tersimpan).',all:'Menghapus semua pemenang DAN status scan.',db:'MENGHAPUS PERMANEN seluruh data peserta di database online.'}[k],t=prompt(m+'\nKetik '+w+' untuk melanjutkan:');
@@ -203,6 +203,7 @@ XlsxLite.download([s1,s2,s3,s4],'pemenang-gathering-versigent-2026.xlsx')}
 const CAT_MODE='permanent';
 const CAT_TXT=CAT_MODE=='masakerja'?{1:'Masa kerja di atas 3 tahun',2:'Masa kerja 1 sampai 3 tahun',3:'Masa kerja di bawah 1 tahun'}:{1:'Category Permanent / Permanent Salaried (berapa pun masa kerja)',2:'Bukan Permanent, masa kerja minimal 1 tahun',3:'Bukan Permanent, masa kerja di bawah 1 tahun'};
 const personCat=x=>{const y=Number(x.mk)||0;if(CAT_MODE=='masakerja')return y>3?1:y>=1?2:3;return isPermanent(x)?1:y>=1?2:3};
+const VCH_TXT='Semua karyawan, masa kerja 0 tahun sampai maksimal (termasuk peserta Kategori 1 dan 2)'; // Voucher No. 13 terbuka untuk semua
 const GIFT_RULES=[
 {no:'01',nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kategori:'Kategori 1',syarat:CAT_TXT[1]},
 {no:'02',nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kategori:'Kategori 1',syarat:CAT_TXT[1]},
@@ -216,14 +217,16 @@ const GIFT_RULES=[
 {no:'10',nama:'EARPHONE BLUETOOTH',merk:'PHILIPS AUDIO TWS TAT1109',kategori:'Kategori 2',syarat:CAT_TXT[2]},
 {no:'11',nama:'TUMBLER',merk:'Tyeso sport TS01010',kategori:'Kategori 2',syarat:CAT_TXT[2]},
 {no:'12',nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kategori:'Kategori 2',syarat:CAT_TXT[2]},
-{no:'13',nama:'VOUCHER ALFAMART',merk:'ALFA MART',kategori:'Kategori 3',syarat:CAT_TXT[3]}
+{no:'13',nama:'VOUCHER ALFAMART',merk:'ALFA MART',kategori:'Kategori 3',syarat:VCH_TXT}
 ];
 function isPermanent(person){return ['permanent','permanentsalaried'].includes(normHead(person.category))}
 function prizeCategory(p){const n=Number(p.id);return n>=1&&n<=6?'Kategori 1':n>=7&&n<=12?'Kategori 2':'Kategori 3'}
-function eligibleForPrize(person,p){const n=Number(p.id),y=Number(person.mk)||0;if(n>=1&&n<=13)return personCat(person)===(n<=6?1:n<=12?2:3);return(p.min==null||y>=Number(p.min))&&(p.max==null||y<Number(p.max))}
+function eligibleForPrize(person,p){const n=Number(p.id),y=Number(person.mk)||0;if(n===13)return true; // Voucher: semua karyawan, 0 tahun sampai maksimal
+ if(n>=1&&n<=12)return personCat(person)===(n<=6?1:2);return(p.min==null||y>=Number(p.min))&&(p.max==null||y<Number(p.max))}
+const inCat=(x,k)=>String(x['Kategori Kelayakan']).split(', ').includes('Kategori '+k);
 function giftEligibility(person){
  const eligible=S.prizes.filter(p=>eligibleForPrize(person,p));
- const categories=['Kategori '+personCat(person)];
+ const c=personCat(person),categories=['Kategori '+c];if(c!==3)categories.push('Kategori 3'); // semua karyawan juga berhak Kategori 3 (voucher)
  return {kategori:categories.join(', '),items:eligible.map(p=>String(p.id).padStart(2,'0')+' - '+p.nama).join('; ')};
 }
 function expKaryawan(){
@@ -237,16 +240,16 @@ function expKaryawan(){
   'Status Scan':x.in?'Sudah Scan':'Belum Scan','Status Pemenang':x.win?'Pemenang':'Belum Menang',
   'Hadiah Dimenangkan':x.win?pn(x.pid):'-','Tanggal Menang':x.win&&x.at?fD(x.at):'-'
  }});
- const gifts=S.prizes.map(g=>({'No.':String(g.id).padStart(2,'0'),'Jenis Barang':g.nama,'Merk Barang':g.merk||'-','Kategori':prizeCategory(g),'Ketentuan':CAT_TXT[prizeCategory(g).slice(-1)]||'-'}));
+ const gifts=S.prizes.map(g=>({'No.':String(g.id).padStart(2,'0'),'Jenis Barang':g.nama,'Merk Barang':g.merk||'-','Kategori':prizeCategory(g),'Ketentuan':Number(g.id)===13?VCH_TXT:(CAT_TXT[prizeCategory(g).slice(-1)]||'-')}));
  const wb=XLSX.utils.book_new();
  const addSheet=(name,data,widths)=>{const ws=XLSX.utils.json_to_sheet(data);ws['!cols']=widths.map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,name);};
  addSheet('Data Karyawan',rows,[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 1',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 1'),[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 2',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 2'),[6,20,28,22,18,20,90,16,18,28,18]);
- addSheet('Kategori 3',rows.filter(x=>x['Kategori Kelayakan']==='Kategori 3'),[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 1',rows.filter(x=>inCat(x,1)),[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 2',rows.filter(x=>inCat(x,2)),[6,20,28,22,18,20,90,16,18,28,18]);
+ addSheet('Kategori 3',rows.filter(x=>inCat(x,3)),[6,20,28,22,18,20,90,16,18,28,18]);
  addSheet('Daftar Hadiah',gifts,[10,26,55,18,32]);
- const cn=k=>rows.filter(x=>x['Kategori Kelayakan']==='Kategori '+k).length;
- const summary=[1,2,3].map(k=>({'Kategori':'Kategori '+k,'Ketentuan':CAT_TXT[k],'Jumlah Karyawan':cn(k),'Hadiah':k==1?'No. 01-06':k==2?'No. 07-12':'No. 13'}));
+ const cn=k=>rows.filter(x=>inCat(x,k)).length;
+ const summary=[1,2,3].map(k=>({'Kategori':'Kategori '+k,'Ketentuan':k==3?VCH_TXT:CAT_TXT[k],'Jumlah Karyawan':cn(k),'Hadiah':k==1?'No. 01-06':k==2?'No. 07-12':'No. 13'}));
  addSheet('Rekap Kategori',summary,[18,34,20,18]);
  XLSX.writeFile(wb,'Data_Karyawan_dan_Kategori_Doorprize_Versigent_2026.xlsx');
  toast('Export Excel data karyawan berhasil dibuat');

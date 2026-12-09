@@ -3,6 +3,7 @@ const Snd=(()=>{
 let C=null,on=true;try{on=localStorage.gvsnd!=='0'}catch{}
 const N=[523.25,587.33,659.25,783.99,880,1046.5]; // tangga nada pentatonik
 const ac=()=>{try{C=C||new(window.AudioContext||window.webkitAudioContext)();if(C.state==='suspended')C.resume()}catch{C=null}return C};
+const vib=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch{}};
 function tone(f,d,ty,v,at,to){const a=ac();if(!a||!on)return;const t=a.currentTime+(at||0),o=a.createOscillator(),g=a.createGain();
  o.type=ty||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.1,t+Math.min(.015,d/4));g.gain.exponentialRampToValueAtTime(.0001,t+d);
@@ -28,8 +29,10 @@ return{
  win(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.28,'square',.07,i*.12));
   [523.25,659.25,783.99,1046.5,1318.5].forEach(f=>tone(f,1.3,'triangle',.09,.55));noise(3,.16,1900,.45,true)}, // fanfare + tepuk tangan
  // --- scan ---
- beep(){tone(1200,.08,'square',.05)},
- ok(){tone(880,.1,'sine',.12);tone(1320,.16,'sine',.12,.1)},
- warn(){tone(440,.14,'square',.06);tone(440,.14,'square',.06,.2)},
- err(){tone(200,.32,'sawtooth',.07)}
+ // Getar HP ikut dibunyikan di tiap hasil scan. Tidak ikut tombol 🔊/🔇, jadi tetap getar saat HP disenyapkan.
+ // (Android Chrome/Edge/Firefox. iPhone/iPad tidak mendukung getar dari web.)
+ beep(){vib(60);tone(1200,.08,'square',.05)},                                     // barcode terbaca: getar pendek
+ ok(){vib([90,50,90]);tone(880,.1,'sine',.12);tone(1320,.16,'sine',.12,.1)},      // berhasil: dua getar
+ warn(){vib([140,80,140]);tone(440,.14,'square',.06);tone(440,.14,'square',.06,.2)}, // sudah pernah scan: dua getar lebih berat
+ err(){vib(450);tone(200,.32,'sawtooth',.07)}                                      // tidak terdaftar / ditolak: getar panjang
 }})();
