@@ -28,6 +28,7 @@ if(S.v!==2){S.prizes.forEach(p=>{if(p.id>=1&&p.id<=13)Object.assign(p,RULE_DEF(p
 S.people=[];S.stats=null;S.loaded=false;
 const save=()=>localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}));
 let U=null;try{U=JSON.parse(sessionStorage.gv)}catch{}
+let secretAccessPending=false,secretTapCount=0,secretTapTimer=null;
 let V=U?(U.r=='pic'?'scan':'draw'):'home',accessEnabled=true,busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='',pend=null,sending=false,qh='';
 const DEV=(()=>{let d='';try{d=localStorage.gvdev||''}catch{}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{localStorage.gvdev=d}catch{}}return d})();
 const byName=b=>{const[n,d]=String(b||'').split('#');return n+(d?' ('+d.slice(0,4)+')':'')};
@@ -56,7 +57,7 @@ else if(V=='data'){if($('hw'))hwr();if($('pl'))fl()}}
 const tsnd=b=>{b.textContent=Snd.toggle()?'🔊':'🔇'};
 const out=()=>{sessionStorage.clear();U=null;V='home';pend=null;H=[];S.people=[];S.mine=null;S.sc=null;S.stats=null;S.loaded=false;renderView()};
 
-function hdr(a){return`<div class="top"><div class="logo"><span>Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button class="sn" title="Suara" onclick="tsnd(this)">${Snd.isOn()?'🔊':'🔇'}</button><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data'],['access','Kontrol Web']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
+function hdr(a){return`<div class="top"><div class="logo"><span onclick="secretAccess(event)" aria-label="Logo">Z</span>VERSIGENT</div><h1>Gathering <b>Versigent</b> <i>2026</i></h1><div class="ub"><span>${U.r=='pic'?'PIC':'Panitia'}</span><button class="sn" title="Suara" onclick="tsnd(this)">${Snd.isOn()?'🔊':'🔇'}</button><button onclick="out()">⏻ Keluar</button></div></div>`+(U.r=='panitia'?`<nav>${[['draw','Undian'],['scan','Scan Peserta'],['data','Hasil & Data']].map(([k,t])=>`<a class="pill${k==a?' on':''}" onclick="go('${k}')">${t}</a>`).join('')}</nav>`:'')}
 function render(){renderView();refresh()}
 function renderView(){stopCam();$('app').innerHTML='<div class="w">'+(!U?home():V=='draw'?drawV():V=='scan'?scanV():V=='access'?accessV():dataV())+'</div>';if(U&&V=='data'){hwr();fl()}if(U&&V=='draw')keepPrize();if(!U)loadAccessStatus();if(U&&V=='access')loadAccess()}
 function keepPrize(){const r=$('pr'),o=r&&r.querySelector('.pz.on');if(r&&o)r.scrollTop=Math.max(0,o.offsetTop-(r.clientHeight-o.offsetHeight)/2)}
@@ -78,11 +79,22 @@ async function setAccess(enabled){
 }
 
 /* ---------- Login ---------- */
-function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p><p id="webstatus" class="m">Memeriksa status website...</p>
+function home(){return`<div class="home"><div class="logo"><span onclick="secretAccess(event)" aria-label="Logo">Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p><p id="webstatus" class="m">Memeriksa status website...</p>
 <div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p><button class="btn g" onclick="lg('pic')">Scan Sekarang</button></div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p><button class="btn g" onclick="lg('panitia')">Masuk sebagai Panitia</button></div></div></div>`}
-function lg(g){if(!accessEnabled)return toast('Website sedang dinonaktifkan oleh Admin.');gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
+// Pintu tersembunyi: ketuk logo Z lima kali untuk membuka kontrol akses.
+function secretAccess(ev){
+ if(ev)ev.stopPropagation();
+ secretTapCount++;clearTimeout(secretTapTimer);
+ secretTapTimer=setTimeout(()=>{secretTapCount=0},1800);
+ if(secretTapCount>=5){secretTapCount=0;clearTimeout(secretTapTimer);
+   if(U&&U.r==='panitia'){go('access');return}
+   secretAccessPending=true;lg('panitia');
+ }
+}
+
+function lg(g){if(!accessEnabled&&!(g==='panitia'&&secretAccessPending))return toast('Website sedang dinonaktifkan oleh Admin.');gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.':'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
 async function dl(e){e.preventDefault();const nm=$('lu').value.trim(),pw=$('lp').value;$('le').textContent='Memeriksa...';
-try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':(r.enabled===false?'access':'draw');S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
+try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':(secretAccessPending||r.enabled===false?'access':'draw');secretAccessPending=false;S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
 
 /* ---------- Undian ---------- */
 const rowH=x=>`<tr><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(pn(x.pid))}</td><td>${fD(x.at)}</td><td class="mo">${fT(x.at)}</td></tr>`;
