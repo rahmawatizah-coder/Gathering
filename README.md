@@ -19,22 +19,21 @@ Ubah di bagian PENGATURAN pada `js/app.js`, termasuk jam scan PIC.
 Data tersimpan di browser (localStorage), tidak dibagikan antar perangkat.
 
 ## Fitur hadiah dan impor data karyawan
-- Daftar hadiah awal mengikuti 13 item: No. 01–06 = Kategori 1, No. 07–12 = Kategori 2, No. 13 = Kategori 3. Setiap peserta punya 1 kategori utama (Kategori 1 atau 2 atau 3) untuk hadiah No. 01–12. **Voucher Alfamart (No. 13) terbuka untuk semua karyawan**, masa kerja 0 tahun sampai maksimal, jadi peserta Kategori 1 dan 2 juga ikut undian Kategori 3. Satu orang tetap hanya bisa menang satu kali.
+- Daftar hadiah awal ada 13 item. Aturan kategori **melekat di tiap hadiah** dan bisa diubah di **Hasil & Data > Edit Hadiah** (kategori, batas minimum, masa kerja maksimum, dan opsi karyawan Permanent), jadi tidak lagi terkunci pada nomor hadiah.
 - Pada menu **Hasil & Data**, panitia dapat mengedit nama hadiah, merek/tipe, kuota, syarat masa kerja, serta mengunggah foto ikon hadiah (maksimal 5 MB; gambar akan diperkecil sebelum disimpan).
 - Gunakan **Impor Excel Data Karyawan** untuk membaca sheet pertama dari file `.xlsx` atau `.xls` (CSV juga didukung). Kolom yang dikenali antara lain Nama/Nama Karyawan, NIK, ID/Barcode, Masa Kerja (tahun), atau Tanggal Masuk.
 - Kolom Nama dan salah satu dari Masa Kerja atau Tanggal Masuk wajib tersedia. Jika ID/Barcode kosong, NIK dipakai sebagai barcode; jika keduanya kosong, sistem membuat kode impor.
 - Proses impor mengganti daftar karyawan yang tersimpan setelah konfirmasi. Sistem melewati baris kosong, duplikat, dan data yang tidak memiliki masa kerja valid.
-- Pembagian kategori (diatur di `js/app.js`, konstanta `CAT_MODE`):
+- Aturan awal (bisa diubah per hadiah):
 
-  | | `CAT_MODE='permanent'` (bawaan) | `CAT_MODE='masakerja'` |
+  | Kategori | Hadiah | Siapa yang berhak |
   |---|---|---|
-  | Kategori 1 | Category **Permanent / Permanent Salaried** (berapa pun masa kerja) | masa kerja **> 3 tahun** |
-  | Kategori 2 | **bukan** Permanent, masa kerja **≥ 1 tahun** | masa kerja **1 s/d 3 tahun** (3,0 termasuk) |
-  | Kategori 3 | **bukan** Permanent, masa kerja **< 1 tahun** (kategori utama) | masa kerja **< 1 tahun** (kategori utama) |
+  | Kategori 1 | No. 01–06 | Masa kerja **di atas 3 tahun**, ditambah semua karyawan **Permanent** berapa pun masa kerja (termasuk yang kurang dari 3 tahun) |
+  | Kategori 2 | No. 07–12 | Masa kerja **minimal 1 tahun** ke atas |
+  | Kategori 3 | No. 13 (Voucher) | **Semua karyawan**, masa kerja 0 tahun sampai maksimal |
 
-  Hadiah Kategori 3 (Voucher No. 13) tidak dibatasi kategori utama: semua karyawan, dari masa kerja 0 tahun sampai maksimal, bisa mendapatkannya.
-
-  Ganti nilai `CAT_MODE` lalu deploy ulang bila aturan perusahaan memakai pembagian kedua. Hadiah No. 01–13 selalu mengikuti kategori di atas; isian masa kerja min/maks hanya berlaku untuk hadiah tambahan yang Anda buat sendiri.
+  Seorang peserta bisa berhak atas lebih dari satu kategori (misalnya Kategori 1, 2, dan 3), tetapi tetap hanya bisa menang satu kali. Untuk membuat kategori saling terpisah, isi **Masa kerja maksimum** pada hadiah Kategori 2 (misalnya 3).
+  Hadiah lama yang sudah tersimpan di browser dimigrasi otomatis sekali ke aturan di atas. Nama, merek, kuota, dan foto hasil edit tetap dipakai.
 - Kategori kelayakan ditampilkan pada tabel peserta dan dipakai saat proses undian serta pada file Excel hasil undian.
 - Slogan halaman utama: **Together We Are Happy**.
 
