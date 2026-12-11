@@ -138,9 +138,13 @@ function confetti(ms){const c=$('cf');c.width=innerWidth;c.height=innerHeight;co
 
 /* ---------- Scan (Gate PIC) ---------- */
 function scanV(){const pic=U.r=='pic';
-return hdr('scan')+`<h2 class="gt">${pic?'Gate PIC':'Scan Peserta'}</h2><div class="two scn"><div class="card sc-a"><div class="cam"><div id="reader"></div><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><div id="idle" class="idle">📷<p>Arahkan kamera ke barcode peserta</p></div></div><p class="c"><button class="btn g" id="cb" onclick="tg()">Nyalakan kamera</button></p>${pic?'':'<form class="row" onsubmit="return mn(event)"><input id="mc" placeholder="Input manual / alat scan, lalu Enter" inputmode="numeric" autocomplete="off"><button class="btn">Cek</button></form><div class="nmb"><label class="m" for="nm">Barcode hilang / rusak? Cari nama peserta</label><input type="search" id="nm" placeholder="Ketik nama (minimal 2 huruf)" oninput="fnm()" autocomplete="off"><div id="nr" class="nr"></div></div>'}</div>
+return hdr('scan')+`<h2 class="gt">${pic?'Gate PIC':'Scan Peserta'}</h2><div class="two scn"><div class="card sc-a"><div class="cam"><div id="reader"></div><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><div id="idle" class="idle">📷<p>Arahkan kamera ke barcode peserta</p></div><div id="fl" class="fl" hidden></div></div><p class="c"><button class="btn g" id="cb" onclick="tg()">Nyalakan kamera</button></p>${pic?'':'<form class="row" onsubmit="return mn(event)"><input id="mc" placeholder="Input manual / alat scan, lalu Enter" inputmode="numeric" autocomplete="off"><button class="btn">Cek</button></form><div class="nmb"><label class="m" for="nm">Barcode hilang / rusak? Cari nama peserta</label><input type="search" id="nm" placeholder="Ketik nama (minimal 2 huruf)" oninput="fnm()" autocomplete="off"><div id="nr" class="nr"></div></div>'}</div>
 <div class="card sc-b"><b>🕒 Waktu Scan</b><div class="bt">${pic?(ACC.mode=='open'?'Dibuka oleh panitia':SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB'):'Tanpa batas waktu'}</div><p class="m" style="margin:.4rem 0">✓ Scan hanya sekali untuk setiap barcode</p><p class="m" style="margin:.4rem 0">✓ Data tersimpan setelah Anda menekan <b style="color:#fff">Kirim</b></p>${pic?`<p class="m" style="margin:.4rem 0;font-size:.88rem">Hasil scan perangkat ini: <b id="cn" style="color:#fff">${cnt().in}</b> peserta</p>`:`<p class="m" style="margin:.4rem 0;font-size:.88rem">Sudah scan (semua PIC) <b id="cn" style="color:#fff">${cnt().in}</b> dari <b id="ct" style="color:#fff">${cnt().total}</b> peserta</p>`}</div><div class="card sc-c"><div id="rs" class="rs">Belum ada scan. Arahkan kamera ke barcode peserta.</div><h3>${pic?'Riwayat scan perangkat ini':'Riwayat scan semua PIC'}</h3>${pic?'':`<p><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button></p>`}<ul id="hl">${histHtml()}</ul></div></div>`}
-function show(k,t,nm,d,nik,ex){$('rs').className='rs '+k;$('rs').innerHTML=`<span>${({ok:'✅ ',dup:'⚠️ ',wait:'⏳ ',pv:'🔎 '})[k]||'❌ '}${esc(t)}</span>${nm?'<b class="rn">'+esc(nm)+'</b>':''}${nik?'<div class="rk"><small>NIK</small><b class="mo">'+esc(nik)+'</b></div>':''}<span class="m">${esc(d||'')}</span>${ex||''}`}
+function show(k,t,nm,d,nik,ex){const f=$('fl');
+if(f&&k=='pv'){f.hidden=false;f.innerHTML=`<span class="ft">🔎 ${esc(t)}</span><b class="rn">${esc(nm)}</b><div class="rk"><small>NIK</small> <b class="mo">${esc(nik||'')}</b></div><span class="m">${esc(d||'')}</span>${ex||''}`;
+ $('rs').className='rs';$('rs').textContent='Periksa data di atas kamera, lalu tekan Kirim atau Batal.';return}
+if(f){f.hidden=true;f.innerHTML=''}
+$('rs').className='rs '+k;$('rs').innerHTML=`<span>${({ok:'✅ ',dup:'⚠️ ',wait:'⏳ ',pv:'🔎 '})[k]||'❌ '}${esc(t)}</span>${nm?'<b class="rn">'+esc(nm)+'</b>':''}${nik?'<div class="rk"><small>NIK</small><b class="mo">'+esc(nik)+'</b></div>':''}<span class="m">${esc(d||'')}</span>${ex||''}`}
 // Isi barcode bisa "NIK,Nama" -> ambil NIK (bagian pertama sebelum , ; | tab)
 const nikFromCode=c=>String(c).split(/[,;|\t\n]/)[0].trim();
 const dupInfo=(r,p)=>'Scan pertama '+fT(p.inAt)+(U.r=='panitia'?' oleh '+byName(p.by):r.mine?' (perangkat ini)':' (perangkat lain)');
@@ -168,7 +172,7 @@ if(U.r=='pic'){S.mine=S.mine||{count:0,list:[]};S.mine.list.unshift(p);S.mine.co
 show('ok','Check-in berhasil',p.nama,'',p.nik);paint();if($('nm')&&$('nm').value.trim().length>=2)runNm()}
 catch(err){toast(err.message);const b2=$('kr');if(b2){b2.disabled=false;b2.textContent='Kirim'}}
 finally{sending=false}}
-function bt(){pend=null;lc='';$('rs').className='rs';$('rs').textContent='Dibatalkan. Scan barcode berikutnya.'}
+function bt(){pend=null;lc='';const f=$('fl');if(f){f.hidden=true;f.innerHTML=''}$('rs').className='rs';$('rs').textContent='Dibatalkan. Scan barcode berikutnya.'}
 let NMR=[],nmT=0,nmN=0;
 function fnm(){clearTimeout(nmT);nmT=setTimeout(runNm,300)}
 async function runNm(){const el=$('nm');if(!el)return;const v=el.value.trim(),n=++nmN;if(v.length<2){NMR=[];$('nr').innerHTML='';return}
@@ -176,7 +180,7 @@ try{const r=await api('find',{q:v});if(n!=nmN||!$('nr'))return;NMR=r.list.slice(
 $('nr').innerHTML=NMR.map((x,i)=>`<button type="button" class="nri" onclick="pickNm(${i})"><span><b>${esc(x.nama)}</b><small class="m">NIK ${esc(x.nik)} · ${Number(x.mk||0).toFixed(1)} th${x.in?' · oleh '+esc(byName(x.by)):''}</small></span><i class="${x.in?'on':''}">${x.in?'Sudah scan':'Belum scan'}</i></button>`).join('')||'<p class="m">Nama tidak ditemukan.</p>';
 if(r.list.length>15)$('nr').insertAdjacentHTML('beforeend','<p class="m">Menampilkan 15 teratas. Ketik nama lebih lengkap untuk mempersempit.</p>')}
 catch(e){if(n==nmN&&$('nr'))$('nr').innerHTML='<p class="m">'+esc(e.message)+'</p>'}}
-function pickNm(i){const x=NMR[i];if(!x)return;if(pend||sending)return toast('Selesaikan dulu data yang sedang diperiksa (Kirim atau Batal).');lc='';sub(x.nik);const r=$('rs');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function pickNm(i){const x=NMR[i];if(!x)return;if(pend||sending)return toast('Selesaikan dulu data yang sedang diperiksa (Kirim atau Batal).');lc='';sub(x.nik);const r=document.querySelector('.cam');if(r)r.scrollIntoView({block:'nearest',behavior:'smooth'})}
 const mn=e=>{e.preventDefault();sub($('mc').value);$('mc').value='';return false};
 async function tg(){Snd.unlock();if(camOn)return stopCam();if(typeof Html5Qrcode=='undefined')return toast('Library kamera gagal dimuat. Periksa koneksi internet.');
 if(U.r=='pic'&&!isOpen())return closedMsg();

@@ -123,3 +123,16 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
 .bh{font-size:1.2rem;margin:0 0 10px}
 .bnr{margin:8px 0 0}.bnr input{width:76px;margin-left:8px;text-align:center}
 @media(max-width:560px){.br.fin{flex-wrap:wrap}.br.fin b{flex-basis:60%}}
+/* Konfirmasi Kirim/Batal mengambang di atas kamera */
+.fl{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;background:rgba(18,10,53,.93);border:2px solid #ffc83d;border-radius:16px;padding:10px 12px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.55);backdrop-filter:blur(4px);display:flex;flex-direction:column;gap:2px}
+.fl[hidden]{display:none}
+.fl .ft{font-weight:700;color:#ffd966;font-size:.9rem}
+.fl .rn{font-size:clamp(1.05rem,4.6vw,1.5rem);line-height:1.15;overflow-wrap:anywhere}
+.fl .rk small{color:var(--m);letter-spacing:.12em;margin-right:6px}.fl .rk b{font-size:clamp(1.1rem,5vw,1.6rem);letter-spacing:.12em;color:#ffc83d}
+.fl .m{font-size:.85rem}
+.fl .rb{margin-top:6px}.fl .rb .btn{padding:.7rem .5rem;font-size:1rem}
+.cam i{pointer-events:none}
+@media(max-width:760px){
+ .scn .cam{height:clamp(300px,54dvh,520px)}
+ .sc-c .rs{font-size:.9rem}
+}
