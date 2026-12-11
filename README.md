@@ -82,10 +82,22 @@ Catatan: rekap dibuat dari data scan yang tersimpan. Seorang PIC yang login teta
 Logo **Z** (badge emas–oranye, huruf Z ungu miring) dipakai sebagai ikon: ikon tab browser (`favicon.ico` + `icons/favicon.svg`), ikon layar utama iPhone (`icons/apple-touch-icon.png`), ikon Android/PWA (`icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-maskable-512.png`), dan `site.webmanifest` (nama aplikasi hanya **"Z"**, warna tema ungu tua). Semua sudah ditautkan di `<head>` pada `index.html`.
 Untuk mengganti dengan logo resmi: timpa file-file di folder `icons/` dan `favicon.ico` dengan nama yang sama. Jika browser masih menampilkan ikon lama, hapus cache atau buka di jendela penyamaran (ikon di tab di-cache cukup lama).
 
+## Saklar Akses Web (buka / tutup)
 
-## Kontrol akses website (baru)
-- Panitia dapat membuka menu **Kontrol Web** untuk mengaktifkan atau menonaktifkan website.
-- Status disimpan pada tabel `site_settings` di Supabase sehingga berlaku untuk semua perangkat.
-- Saat dinonaktifkan, login baru ditolak dan permintaan API dari sesi yang sudah masuk juga ditolak.
-- Saat website nonaktif, login PIC ditolak, tetapi akun Panitia tetap dapat login khusus untuk membuka menu **Kontrol Web** dan mengaktifkan kembali website.
-- Jalankan tambahan SQL pada bagian akhir `supabase.sql` di Supabase SQL Editor sebelum deploy. Status awal otomatis **Aktif**.
+Panitia bisa mengatur akses PIC dari tab **Hasil & Data**, kartu "Akses Web":
+
+| Mode | Efek |
+|---|---|
+| Otomatis | PIC bisa scan hanya pada jam scan (SCAN_START - SCAN_END) |
+| Dibuka | PIC bisa scan kapan saja, jam scan diabaikan |
+| Ditutup | PIC tidak bisa login/scan/lihat riwayat; halaman PIC menampilkan pesan tutup. Panitia tetap bisa masuk |
+
+Pesan tutup bisa diisi sendiri. Perubahan berlaku di semua HP dalam sekitar 4-8 detik.
+
+**Wajib:** jalankan ulang bagian paling bawah `supabase.sql` (tabel `settings`) di Supabase SQL Editor. Tanpa tabel ini saklar tetap Otomatis dan tidak bisa disimpan.
+
+## Layar scan di HP
+Kamera, hasil scan, dan tombol Kirim muat dalam satu layar tanpa scroll. HP Android bergetar saat scan; iPhone tidak mendukung getar dari web.
+
+## Undi sekaligus (opsional, per hadiah)
+Untuk hadiah banyak seperti voucher Alfamart (kuota 300): di **Edit Hadiah** (atau form Tambah Hadiah) isi "Undi sekaligus" dengan jumlah pemenang sekali undi. Nilai 1 = satu per satu (default, tidak berubah). Jika lebih dari 1, halaman Undian menampilkan kotak "Jumlah pemenang sekali undi" yang bisa diubah langsung, dan tombol berubah menjadi "Mulai Pengundian (N orang sekaligus)". Durasi tetap 10 detik (5 detik mengacak, 5 detik pemenang muncul satu per satu). Jumlah otomatis dibatasi sisa kuota dan sisa peserta yang memenuhi syarat. Maksimal 50 orang sekali undi.

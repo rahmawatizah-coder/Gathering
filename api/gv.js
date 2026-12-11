@@ -31,6 +31,25 @@ function isOpen() { const d = new Date(Date.now() + 7 * 3600e3), c = d.getUTCHou
 const nikFromCode = c => String(c ?? '').split(/[,;|\t\n]/)[0].trim(); // barcode "NIK,Nama" -> NIK
 const SAFE = /^[\w.\-]{1,40}$/;
 
+/* ---------- Saklar akses web (diatur Panitia di menu Hasil & Data) ----------
+   mode 'auto'  : gate PIC mengikuti jam scan (bawaan)
+   mode 'open'  : gate PIC dibuka, jam scan diabaikan
+   mode 'closed': web ditutup untuk PIC (login, scan, dan riwayat ditolak). Panitia selalu bisa masuk.
+   Disimpan di tabel public.settings (lihat supabase.sql). Jika tabel belum dibuat, mode tetap 'auto'. */
+const CLOSED_MSG = 'Web sedang ditutup oleh panitia.';
+let ACC = { mode: 'auto', msg: '', ready: true, t: 0 };
+async function access(force) {
+  if (!force && Date.now() - ACC.t < 4000) return ACC;
+  try {
+    const r = await sb('settings?key=eq.access&select=value&limit=1');
+    const v = r && r[0] && r[0].value ? JSON.parse(r[0].value) : {};
+    ACC = { mode: ['auto', 'open', 'closed'].includes(v.mode) ? v.mode : 'auto', msg: String(v.msg || '').slice(0, 200), ready: true, t: Date.now() };
+  } catch { ACC = { ...ACC, ready: false, t: Date.now() }; }
+  return ACC;
+}
+const picOpen = async () => { const a = await access(); return a.mode === 'open' ? true : a.mode === 'closed' ? false : isOpen(); };
+const closedErr = () => Object.assign(err(403, ACC.msg || CLOSED_MSG), { closed: true });
+
 /* ---------- Supabase REST ---------- */
 async function sb(path, { method = 'GET', body, prefer, raw } = {}) {
   const h = { apikey: KEY, 'Content-Type': 'application/json' };
@@ -59,40 +78,32 @@ const toDb = (r, bc) => ({
 });
 
 /* ---------- aksi ---------- */
-async function getAccess() {
-  const rows = await sb('site_settings?select=value&key=eq.website_enabled&limit=1');
-  return !rows || !rows.length ? true : rows[0].value !== false;
-}
 async function route(b) {
   const a = b.action;
-  if (a === 'access_status') return { enabled: await getAccess() };
+  if (a === 'access') { // publik: dipakai halaman login dan halaman PIC untuk mengetahui web dibuka atau ditutup
+    const x = await access();
+    return { mode: x.mode, open: await picOpen(), msg: x.msg, ready: x.ready, start: SC.start, end: SC.end };
+  }
   if (a === 'login') {
     const nm = String(b.username || '').trim(), pw = String(b.password || '');
-    const siteEnabled = await getAccess();
     let role = null, name = nm.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30);
     const dev = String(b.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || crypto.randomBytes(4).toString('hex'); // id perangkat
     if (nm && name && same(pw, PIC_PW)) role = 'pic';
     else if (nm.toLowerCase() === PAN_USER.toLowerCase() && same(pw, PAN_PW)) { role = 'panitia'; name = PAN_USER; }
     if (!role) { await sleep(400); throw err(401, 'Username atau password salah'); }
     if (role !== b.gate) throw err(403, 'Akun ini bukan akun ' + (b.gate === 'pic' ? 'PIC' : 'Panitia') + '. Gunakan gate yang sesuai.');
-    if (!siteEnabled && role !== 'panitia') throw err(423, 'Website sedang dinonaktifkan oleh Admin.');
-    return { u: name, r: role, d: dev, enabled: siteEnabled, token: sign({ u: name, r: role, d: dev, exp: Date.now() + TTL }) };
+    if (role === 'pic' && (await access()).mode === 'closed') throw closedErr();
+    return { u: name, r: role, d: dev, token: sign({ u: name, r: role, d: dev, exp: Date.now() + TTL }) };
   }
   const u = verify(b.token);
   if (!u) throw err(401, 'Sesi berakhir');
   const needPanitia = () => { if (u.r !== 'panitia') throw err(403, 'Hanya Panitia yang boleh melakukan ini'); };
-  if (a === 'access_get') { needPanitia(); return { enabled: await getAccess() }; }
-  if (a === 'access_set') {
-    needPanitia();
-    const enabled = !!b.enabled;
-    await sb('site_settings?on_conflict=key', { method: 'POST', body: { key: 'website_enabled', value: enabled }, prefer: 'resolution=merge-duplicates,return=minimal' });
-    return { enabled };
-  }
-  if (!(await getAccess())) throw err(423, 'Website sedang dinonaktifkan oleh Admin.');
   const by = u.u + '#' + (u.r === 'panitia' ? 'P' : '') + (u.d || 'x'); // 'P' = scan oleh Panitia (untuk rekap Excel) // pemindai = nama + id perangkat (PIC hanya melihat hasil scan miliknya)
   const enc = encodeURIComponent;
   // PIC hanya menerima data minimum; siapa pemindainya hanya untuk Panitia
   const view = r => { const c = toClient(r); if (u.r === 'panitia') return c; return { bc: c.bc, nama: c.nama, nik: c.nik, mk: c.mk, in: c.in, inAt: c.inAt }; };
+
+  if (u.r === 'pic' && (await access()).mode === 'closed') throw closedErr(); // web ditutup: sesi PIC yang masih aktif ikut ditolak
 
   switch (a) {
     case 'stats':
@@ -111,7 +122,7 @@ async function route(b) {
     }
 
     case 'lookup': { // cek data saja (TIDAK menyimpan): PIC memastikan barcode benar sebelum menekan Kirim
-      if (u.r === 'pic' && !isOpen()) return { status: 'closed' };
+      if (u.r === 'pic' && !(await picOpen())) return { status: 'closed' };
       const key = nikFromCode(b.code);
       if (!SAFE.test(key)) return { status: 'none' };
       const ex = await sb(`people?or=(bc.eq.${key},nik.eq.${key})&limit=1`);
@@ -120,7 +131,7 @@ async function route(b) {
     }
 
     case 'checkin': { // atomik: hanya berhasil jika belum pernah scan (aman walau 2 perangkat menekan Kirim bersamaan)
-      if (u.r === 'pic' && !isOpen()) return { status: 'closed' };
+      if (u.r === 'pic' && !(await picOpen())) return { status: 'closed' };
       const key = nikFromCode(b.code);
       if (!SAFE.test(key)) return { status: 'none' };
       const f = `or=(bc.eq.${key},nik.eq.${key})`;
@@ -169,6 +180,16 @@ async function route(b) {
       return { inserted: out.length };
     }
 
+    case 'setaccess': {
+      needPanitia();
+      const mode = ['auto', 'open', 'closed'].includes(b.mode) ? b.mode : null;
+      if (!mode) throw err(400, 'Mode tidak dikenal');
+      try { await sb('settings?on_conflict=key', { method: 'POST', body: { key: 'access', value: JSON.stringify({ mode, msg: String(b.msg || '').slice(0, 200) }) }, prefer: 'resolution=merge-duplicates,return=minimal' }); }
+      catch { throw err(500, 'Tabel settings belum ada di Supabase. Jalankan bagian baru di supabase.sql (SQL Editor), lalu coba lagi.'); }
+      const x = await access(true);
+      return { mode: x.mode, open: await picOpen(), msg: x.msg, ready: true, start: SC.start, end: SC.end };
+    }
+
     case 'reset': {
       needPanitia();
       const clearWin = { won: false, won_at: null, prize_id: null }, clearScan = { scanned: false, scanned_at: null, scanned_by: null };
@@ -192,5 +213,5 @@ module.exports = async (req, res) => {
   b = b || {};
   if (!SB || !KEY) return res.status(500).json({ error: 'Server belum dikonfigurasi: isi SUPABASE_URL dan SUPABASE_SERVICE_KEY di Vercel (Settings > Environment Variables), lalu Redeploy.' });
   try { res.status(200).json(await route(b)); }
-  catch (e) { res.status(e.code || 500).json({ error: e.message }); }
+  catch (e) { res.status(e.code || 500).json({ error: e.message, closed: e.closed || undefined }); }
 };
