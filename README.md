@@ -101,3 +101,18 @@ Kamera, hasil scan, dan tombol Kirim muat dalam satu layar tanpa scroll. HP Andr
 
 ## Undi sekaligus (opsional, per hadiah)
 Untuk hadiah banyak seperti voucher Alfamart (kuota 300): di **Edit Hadiah** (atau form Tambah Hadiah) isi "Undi sekaligus" dengan jumlah pemenang sekali undi. Nilai 1 = satu per satu (default, tidak berubah). Jika lebih dari 1, halaman Undian menampilkan kotak "Jumlah pemenang sekali undi" yang bisa diubah langsung, dan tombol berubah menjadi "Mulai Pengundian (N orang sekaligus)". Durasi tetap 10 detik (5 detik mengacak, 5 detik pemenang muncul satu per satu). Jumlah otomatis dibatasi sisa kuota dan sisa peserta yang memenuhi syarat. Maksimal 50 orang sekali undi.
+
+## Kunci total (hanya pemilik yang bisa membuka)
+Saat web **terkunci**, halaman login tetap tampil tetapi tombol Gate PIC dan Gate Panitia nonaktif (🔒 Terkunci) dan server menolak login semua peran, termasuk Panitia biasa.
+
+**Cara membuka (hanya pemilik):** klik logo **Z** di pojok atas halaman depan 5x berturut-turut (jeda maksimal 2,5 detik), lalu masukkan **kode rahasia**. Kode diperiksa di server dan **wajib**:
+
+1. Di Vercel, Settings, Environment Variables, tambahkan `UNLOCK_CODE` berisi kode yang hanya Anda ketahui, lalu **Redeploy**.
+2. Tanpa `UNLOCK_CODE`, tidak ada yang bisa membuka kunci (muncul pesan kesalahan).
+3. 5x salah kode memblokir percobaan 1 menit.
+
+Setelah terbuka, web masuk mode Otomatis (PIC hanya 06.00 - 08.00 WIB; pilih **Buka sekarang** untuk di luar jam itu) dan PIC/Panitia login seperti biasa.
+
+- Mengunci lagi: Panitia, tab **Hasil & Data**, kartu Akses Web, **🔐 Kunci total**. Semua sesi langsung keluar. Panitia lain yang tidak tahu kodenya tidak bisa membukanya lagi.
+- Kondisi awal terkunci: jalankan bagian paling bawah `supabase.sql` di Supabase SQL Editor.
+- Jangan membagikan kode dan cara membuka ini ke panitia lain.

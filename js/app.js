@@ -34,7 +34,7 @@ const byName=b=>{const[n,d]=String(b||'').split('#');return n+(d?' ('+d.slice(0,
 const wib=(d=new Date())=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(d).forEach(x=>p[x.type]=x.value);return p};
 const fD=i=>{const p=wib(new Date(i));return`${p.day}/${p.month}/${p.year}`},fT=i=>{const p=wib(new Date(i));return`${p.hour}:${p.minute}:${p.second}`};
 let ACC={mode:'auto',open:null,msg:'',ready:true}; // saklar akses web dari server: auto (ikut jam scan) | open (dibuka) | closed (ditutup untuk PIC)
-const mm=s=>{const[a,b]=s.split(':');return a*60+ +b},winOpen=()=>{const p=wib(),c=+p.hour*60+ +p.minute;return c>=mm(SC.start)&&c<mm(SC.end)},isOpen=()=>ACC.mode=='open'||(ACC.mode!='closed'&&winOpen());
+const mm=s=>{const[a,b]=s.split(':');return a*60+ +b},winOpen=()=>{const p=wib(),c=+p.hour*60+ +p.minute;return c>=mm(SC.start)&&c<mm(SC.end)},isOpen=()=>ACC.mode=='open'||(ACC.mode!='closed'&&ACC.mode!='locked'&&winOpen());
 const cur=()=>S.prizes.find(x=>x.id==pz),left=p=>p.kuota-S.people.filter(x=>x.win&&x.pid==p.id).length,pn=id=>(S.prizes.find(x=>x.id==id)||{}).nama||'-';
 const giftIcon=x=>String(x.img||'🎁').startsWith('data:image/')?`<img src="${x.img}" alt="Ikon hadiah" style="width:54px;height:54px;object-fit:contain;border-radius:10px">`:esc(x.img||'🎁');
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',3200)};
@@ -42,6 +42,7 @@ const go=v=>{V=v;pend=null;render()};
 async function api(action,data){let r;try{r=await fetch('/api/gv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:U&&U.t,...data})})}catch{throw Error('Tidak bisa terhubung ke server. Periksa internet.')}
 let j={};try{j=await r.json()}catch{}
 if(r.status==401&&U&&action!='login'){out();toast('Sesi berakhir, silakan login lagi');throw Error('Sesi berakhir')}
+if(j.locked&&U){ACC.mode='locked';ACC.msg=j.error||ACC.msg;out();throw Error(j.error||'Web terkunci')}
 if(j.closed&&U&&U.r=='pic'){ACC.mode='closed';ACC.msg=j.error||ACC.msg;pend=null;renderView();throw Error(j.error||'Web ditutup')}
 if(!r.ok)throw Error(j.error||'Server error '+r.status);return j}
 let syncErr=false;
@@ -63,10 +64,12 @@ function render(){renderView();refresh()}
 /* ---------- Saklar akses web ---------- */
 function closedV(){return hdr('scan')+`<div class="card" style="text-align:center;padding:40px 18px"><h2 style="font-size:1.6rem;margin-bottom:8px">🔒 Web sedang ditutup</h2><p class="m" style="font-size:1.05rem">${esc(ACC.msg||'Web sedang ditutup oleh panitia.')}</p><p class="m" style="margin:10px 0 18px">Halaman ini terbuka kembali otomatis saat panitia membukanya.</p><button class="btn g" onclick="chkAcc(true)">Periksa lagi</button></div>`}
 const accHtml=()=>{const m=ACC.mode,b=(k,t)=>`<button class="btn${m==k?' g':''}" onclick="setAcc('${k}')">${t}</button>`;
-return`<div class="card" id="acc"><h3>Akses Web (Gate PIC)</h3><p class="m" style="margin-bottom:10px">Status sekarang: <b style="color:#fff">${m=='closed'?'🔒 Ditutup untuk PIC':m=='open'?'🔓 Dibuka (jam scan diabaikan)':'⏱ Otomatis ('+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB)'}</b>${ACC.open===true?' · PIC bisa scan sekarang':ACC.open===false?' · PIC tidak bisa scan sekarang':''}. Panitia selalu bisa masuk.</p><div class="bs">${b('auto','Otomatis (ikut jam scan)')}${b('open','Buka sekarang')}${b('closed','Tutup web')}</div><label class="m" for="accmsg" style="display:block;margin:12px 0 4px">Pesan untuk PIC saat web ditutup (opsional)</label><input id="accmsg" maxlength="200" value="${esc(ACC.msg||'')}" placeholder="mis. Scan dibuka kembali pukul 06.00 WIB">${ACC.ready===false?'<p class="m" style="color:#ffb4b4;margin-top:8px">Tabel settings belum dibuat di Supabase. Jalankan supabase.sql terbaru agar pengaturan ini tersimpan.</p>':''}</div>`};
+return`<div class="card" id="acc"><h3>Akses Web (Gate PIC)</h3><p class="m" style="margin-bottom:10px">Status sekarang: <b style="color:#fff">${m=='locked'?'🔐 Terkunci total':m=='closed'?'🔒 Ditutup untuk PIC':m=='open'?'🔓 Dibuka (jam scan diabaikan)':'⏱ Otomatis ('+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB)'}</b>${ACC.open===true?' · PIC bisa scan sekarang':ACC.open===false?' · PIC tidak bisa scan sekarang':''}. Panitia selalu bisa masuk.</p><div class="bs">${b('auto','Otomatis (ikut jam scan)')}${b('open','Buka sekarang')}${b('closed','Tutup web')}${b('locked','🔐 Kunci total')}</div><p class="m" style="margin-top:8px;font-size:.85rem">Kunci total: PIC dan Panitia tidak bisa login. Dibuka kembali dengan klik 5x logo Z di halaman depan.</p><label class="m" for="accmsg" style="display:block;margin:12px 0 4px">Pesan untuk PIC saat web ditutup (opsional)</label><input id="accmsg" maxlength="200" value="${esc(ACC.msg||'')}" placeholder="mis. Scan dibuka kembali pukul 06.00 WIB">${ACC.ready===false?'<p class="m" style="color:#ffb4b4;margin-top:8px">Tabel settings belum dibuat di Supabase. Jalankan supabase.sql terbaru agar pengaturan ini tersimpan.</p>':''}</div>`};
 const updAcc=()=>{const c=$('acc');if(c)c.outerHTML=accHtml()};
-async function setAcc(mode){const msg=$('accmsg')?$('accmsg').value:'';try{const r=await api('setaccess',{mode,msg});Object.assign(ACC,r);updAcc();toast(mode=='closed'?'Web ditutup untuk PIC':mode=='open'?'Gate PIC dibuka':'Gate PIC mengikuti jam scan')}catch(e){toast(e.message)}}
-async function chkAcc(manual){try{const was=ACC.mode=='closed',r=await api('access');Object.assign(ACC,r);const now=ACC.mode=='closed';
+async function setAcc(mode){const msg=$('accmsg')?$('accmsg').value:'';try{const r=await api('setaccess',{mode,msg});Object.assign(ACC,r);updAcc();if(mode=='locked'){toast('Web dikunci');return out()}toast(mode=='closed'?'Web ditutup untuk PIC':mode=='open'?'Gate PIC dibuka':'Gate PIC mengikuti jam scan')}catch(e){toast(e.message)}}
+async function chkAcc(manual){try{const was=ACC.mode=='closed'||ACC.mode=='locked',r=await api('access');Object.assign(ACC,r);const now=ACC.mode=='closed'||ACC.mode=='locked';
+ if(U&&ACC.mode=='locked'){out();toast('Web dikunci');return}
+ if(!U&&was!==now){renderView();return}
  if(U&&U.r=='panitia')updAcc();
  else if(was!==now&&!busy&&!sending&&(!U||!pend)){pend=null;renderView();if(U)refresh()}
  else if(manual&&now)toast('Web masih ditutup')}catch{}}
@@ -75,8 +78,8 @@ function renderView(){stopCam();$('app').innerHTML='<div class="w'+(U&&V=='scan'
 function keepPrize(){const r=$('pr'),o=r&&r.querySelector('.pz.on');if(r&&o)r.scrollTop=Math.max(0,o.offsetTop-(r.clientHeight-o.offsetHeight)/2)}
 
 /* ---------- Login ---------- */
-function home(){return`<div class="home"><div class="logo"><span>Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p>
-<div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p>${ACC.mode=='closed'?'<button class="btn" disabled>Ditutup sementara</button><p class="m" style="margin-top:8px;min-height:0">'+esc(ACC.msg||'Web sedang ditutup oleh panitia.')+'</p>':'<button class="btn g" onclick="lg(\'pic\')">Scan Sekarang</button>'}</div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p><button class="btn g" onclick="lg('panitia')">Masuk sebagai Panitia</button></div></div></div>`}
+function home(){return`<div class="home"><div class="logo"><span id="zl" onclick="zc()" style="user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent">Z</span>VERSIGENT</div><h1 style="font-size:clamp(2.1rem,6vw,4.3rem)">Gathering <b>Versigent</b> <i>2026</i></h1><p class="tg">Together We Are Happy</p>
+<div class="gates"><div class="card gate"><h2>Gate PIC</h2><p>Scan barcode peserta menggunakan kamera</p>${ACC.mode=='locked'?'<button class="btn" disabled>🔒 Terkunci</button><p class="m" style="margin-top:8px;min-height:0">'+esc(ACC.msg||'Web terkunci.')+'</p>':ACC.mode=='closed'?'<button class="btn" disabled>Ditutup sementara</button><p class="m" style="margin-top:8px;min-height:0">'+esc(ACC.msg||'Web sedang ditutup oleh panitia.')+'</p>':'<button class="btn g" onclick="lg(\'pic\')">Scan Sekarang</button>'}</div><div class="card gate"><h2>Gate Panitia</h2><p>Akses penuh ke dashboard</p>${ACC.mode=='locked'?'<button class="btn" disabled>🔒 Terkunci</button>':'<button class="btn g" onclick="lg(\'panitia\')">Masuk sebagai Panitia</button>'}</div></div></div>`}
 function lg(g){gate=g;const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return dl(event)"><h2>Login Gate ${g=='pic'?'PIC':'Panitia'}</h2><p class="m">${g=='pic'?(ACC.mode=='open'?'Scan barcode peserta. Gate sedang dibuka oleh panitia.':'Scan barcode peserta, pukul '+SC.start.replace(':','.')+' - '+SC.end.replace(':','.')+' WIB.'):'Akses penuh ke dashboard.'}</p><label>Username</label><input id="lu" autocapitalize="none" autocomplete="username" required><label>Password</label><input id="lp" type="password" autocomplete="current-password" required><div class="err" id="le"></div><button class="btn g">Masuk</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('lu').focus()}
 async function dl(e){e.preventDefault();const nm=$('lu').value.trim(),pw=$('lp').value;$('le').textContent='Memeriksa...';
 try{const r=await api('login',{gate,username:nm,password:pw,dev:DEV});U={u:r.u,r:r.r,t:r.token};sessionStorage.gv=JSON.stringify(U);$('ov').className='ov';V=r.r=='pic'?'scan':'draw';S.loaded=false;render()}catch(err){$('le').textContent=err.message;$('lp').select()}return false}
@@ -355,3 +358,11 @@ function demo(){if(S.people.length&&!confirm('Ganti data peserta yang ada dengan
 uploadPeople(Array.from({length:300},(_,i)=>({bc:String(i+1).padStart(4,'0'),nama:A[rn(10)]+' '+B[rn(8)],nik:String(100000+rn(900000)),mk:rn(48)/2,category:rn(2)?'Permanent':'Contract',employmentStatus:'Aktif',in:i<240,inAt:i<240?new Date().toISOString():null}))).catch(e=>toast(e.message))}
 document.addEventListener('pointerdown',()=>Snd.unlock(),{once:true});
 render();
+
+/* ---------- Buka kunci: klik 5x logo Z di halaman depan ---------- */
+let zn=0,zt=0;
+function zc(){if(ACC.mode!='locked'||U)return;clearTimeout(zt);zn++;zt=setTimeout(()=>zn=0,2500);if(zn<5)return;zn=0;unl('')}
+async function unl(code){try{const r=await api('unlock',{code});if(r.ok){Object.assign(ACC,r);$('ov').className='ov';renderView();toast('Web diaktifkan. Silakan login.');return}
+ const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return unf(event)"><h2>Buka Kunci</h2><label>Kode</label><input id="uc" type="password" autocomplete="off" required><div class="err" id="ue">${esc(r.error||'')}</div><button class="btn g">Buka</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('uc').focus()}
+ catch(e){toast(e.message)}}
+function unf(e){e.preventDefault();unl($('uc').value);return false}

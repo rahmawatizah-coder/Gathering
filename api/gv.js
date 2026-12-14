@@ -43,12 +43,14 @@ async function access(force) {
   try {
     const r = await sb('settings?key=eq.access&select=value&limit=1');
     const v = r && r[0] && r[0].value ? JSON.parse(r[0].value) : {};
-    ACC = { mode: ['auto', 'open', 'closed'].includes(v.mode) ? v.mode : 'auto', msg: String(v.msg || '').slice(0, 200), ready: true, t: Date.now() };
+    ACC = { mode: ['auto', 'open', 'closed', 'locked'].includes(v.mode) ? v.mode : 'auto', msg: String(v.msg || '').slice(0, 200), ready: true, t: Date.now() };
   } catch { ACC = { ...ACC, ready: false, t: Date.now() }; }
   return ACC;
 }
-const picOpen = async () => { const a = await access(); return a.mode === 'open' ? true : a.mode === 'closed' ? false : isOpen(); };
-const closedErr = () => Object.assign(err(403, ACC.msg || CLOSED_MSG), { closed: true });
+const picOpen = async () => { const a = await access(); return a.mode === 'open' ? true : (a.mode === 'closed' || a.mode === 'locked') ? false : isOpen(); };
+const LOCKED_MSG = 'Web terkunci.';
+const UNL = { n: 0, until: 0 }; // pembatas percobaan salah kode buka kunci
+const closedErr = () => Object.assign(err(403, ACC.msg || (ACC.mode === 'locked' ? LOCKED_MSG : CLOSED_MSG)), { closed: true, locked: ACC.mode === 'locked' || undefined });
 
 /* ---------- Supabase REST ---------- */
 async function sb(path, { method = 'GET', body, prefer, raw } = {}) {
@@ -84,7 +86,22 @@ async function route(b) {
     const x = await access();
     return { mode: x.mode, open: await picOpen(), msg: x.msg, ready: x.ready, start: SC.start, end: SC.end };
   }
+  if (a === 'unlock') { // publik: dipanggil dari klik 5x logo Z di halaman depan. Kode UNLOCK_CODE WAJIB benar
+    const x = await access(true);
+    if (x.mode !== 'locked') return { ok: true, mode: x.mode, open: await picOpen(), msg: x.msg, ready: x.ready, start: SC.start, end: SC.end };
+    const uc = String(env.UNLOCK_CODE || '');
+    if (!uc) throw err(500, 'Kode buka kunci belum diatur di server (environment variable UNLOCK_CODE).'); // wajib: tanpa kode, tidak ada yang bisa membuka
+    if (Date.now() < UNL.until) throw err(429, 'Terlalu banyak percobaan. Tunggu 1 menit.');
+    if (!b.code) return { need: true };
+    if (!same(b.code, uc)) { if (++UNL.n >= 5) { UNL.n = 0; UNL.until = Date.now() + 60000; } await new Promise(r => setTimeout(r, 800)); return { need: true, error: 'Kode salah' }; }
+    UNL.n = 0;
+    try { await sb('settings?on_conflict=key', { method: 'POST', body: { key: 'access', value: JSON.stringify({ mode: 'auto', msg: '' }) }, prefer: 'resolution=merge-duplicates,return=minimal' }); }
+    catch { throw err(500, 'Tabel settings belum ada di Supabase. Jalankan supabase.sql terbaru.'); }
+    const y = await access(true);
+    return { ok: true, mode: y.mode, open: await picOpen(), msg: y.msg, ready: true, start: SC.start, end: SC.end };
+  }
   if (a === 'login') {
+    if ((await access()).mode === 'locked') throw closedErr(); // terkunci: PIC maupun Panitia tidak bisa login
     const nm = String(b.username || '').trim(), pw = String(b.password || '');
     let role = null, name = nm.replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 30);
     const dev = String(b.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 12) || crypto.randomBytes(4).toString('hex'); // id perangkat
@@ -103,7 +120,7 @@ async function route(b) {
   // PIC hanya menerima data minimum; siapa pemindainya hanya untuk Panitia
   const view = r => { const c = toClient(r); if (u.r === 'panitia') return c; return { bc: c.bc, nama: c.nama, nik: c.nik, mk: c.mk, in: c.in, inAt: c.inAt }; };
 
-  if (u.r === 'pic' && (await access()).mode === 'closed') throw closedErr(); // web ditutup: sesi PIC yang masih aktif ikut ditolak
+  { const m = (await access()).mode; if (m === 'locked' || (u.r === 'pic' && m === 'closed')) throw closedErr(); } // web ditutup: sesi PIC yang masih aktif ikut ditolak
 
   switch (a) {
     case 'stats':
@@ -182,7 +199,7 @@ async function route(b) {
 
     case 'setaccess': {
       needPanitia();
-      const mode = ['auto', 'open', 'closed'].includes(b.mode) ? b.mode : null;
+      const mode = ['auto', 'open', 'closed', 'locked'].includes(b.mode) ? b.mode : null;
       if (!mode) throw err(400, 'Mode tidak dikenal');
       try { await sb('settings?on_conflict=key', { method: 'POST', body: { key: 'access', value: JSON.stringify({ mode, msg: String(b.msg || '').slice(0, 200) }) }, prefer: 'resolution=merge-duplicates,return=minimal' }); }
       catch { throw err(500, 'Tabel settings belum ada di Supabase. Jalankan bagian baru di supabase.sql (SQL Editor), lalu coba lagi.'); }
@@ -213,5 +230,5 @@ module.exports = async (req, res) => {
   b = b || {};
   if (!SB || !KEY) return res.status(500).json({ error: 'Server belum dikonfigurasi: isi SUPABASE_URL dan SUPABASE_SERVICE_KEY di Vercel (Settings > Environment Variables), lalu Redeploy.' });
   try { res.status(200).json(await route(b)); }
-  catch (e) { res.status(e.code || 500).json({ error: e.message, closed: e.closed || undefined }); }
+  catch (e) { res.status(e.code || 500).json({ error: e.message, closed: e.closed || undefined, locked: e.locked || undefined }); }
 };

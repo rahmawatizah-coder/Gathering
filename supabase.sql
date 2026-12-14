@@ -31,3 +31,6 @@ create table if not exists public.settings (
   value text
 );
 alter table public.settings enable row level security;
+
+-- Mulai dalam keadaan TERKUNCI (buka dengan klik 5x logo Z di halaman depan). Aman dijalankan berulang.
+insert into public.settings(key, value) values ('access', '{"mode":"locked","msg":"Web terkunci."}') on conflict (key) do nothing;
