@@ -136,19 +136,12 @@ input,select{width:100%;background:#120a35;border:1.5px solid var(--ln);color:#f
  .scn .cam{height:clamp(300px,54dvh,520px)}
  .sc-c .rs{font-size:.9rem}
 }
-
-/* Pengaturan zoom, durasi undian, dan drag-and-drop urutan hadiah */
-.ub .zctl{background:#39227f;color:#fff;font-size:1.1rem;padding:.35rem .7rem;min-width:34px}
-.ub .zv{padding:.35rem .35rem;font-variant-numeric:tabular-nums;color:#ffd966;font-size:.78rem}
-.pl{align-items:center;transition:background .15s,opacity .15s}
-.drag-handle{flex:0 0 auto;border:0;background:transparent;color:#a995e9;font-size:1.5rem;line-height:1;padding:8px 3px;cursor:grab;touch-action:none;user-select:none}
-.drag-handle:active{cursor:grabbing;color:#ffd966}
-.pl:has(.drag-handle:active){background:rgba(122,76,255,.24)}
-.order-controls{display:flex;align-items:center;gap:5px;flex:0 0 auto!important;flex-wrap:wrap}
-.order-controls .btn{padding:.42rem .7rem;font-size:.82rem}
-.timing-box{margin:16px 0 8px;padding:13px 15px;border:1px solid var(--ln);border-radius:14px;background:rgba(9,4,35,.22)}
-.timing-box>b{display:block;color:var(--g);margin-bottom:10px}
-.timing-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.timing-fields label{display:grid;gap:5px;color:var(--m);font-size:.82rem}
-.timing-fields input{width:100%;min-width:0;padding:.45rem .55rem;border-radius:9px}
-@media(max-width:560px){.timing-fields{grid-template-columns:1fr}.order-controls{grid-column:1/-1}}
+/* Gambar hadiah diperbesar */
+.pd .gi{width:min(270px,62vw)!important;height:min(270px,62vw)!important;border-radius:22px!important;background:#fff;padding:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.pd{font-size:min(220px,50vw)}
+.pdb{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:clamp(8px,2vw,18px);font-size:min(120px,26vw);line-height:1.1}
+.pdb b{font-size:clamp(1rem,2.6vw,1.5rem);color:var(--g)}
+.pdb .gi{width:min(190px,40vw)!important;height:min(190px,40vw)!important;border-radius:18px!important;background:#fff;padding:5px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.bh .gi{width:56px!important;height:56px!important;vertical-align:middle}
+@media(max-height:700px){.pdb .gi{width:110px!important;height:110px!important}.pdb{font-size:70px}.si h2{margin-bottom:14px}}
+.pd .gi{display:block;margin:0 auto -18px;position:relative;z-index:1}
