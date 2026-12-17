@@ -118,4 +118,4 @@ Setelah terbuka, web masuk mode Otomatis (PIC hanya 06.00 - 08.00 WIB; pilih **B
 - Jangan membagikan kode dan cara membuka ini ke panitia lain.
 
 ## Kecepatan undian
-Animasi mulai langsung saat tombol Mulai Pengundian ditekan; pemilihan pemenang di server berjalan bersamaan dengan animasi (tidak ada jeda tunggu lagi). Durasi sekarang 3 detik mengacak + 3 detik menampilkan pemenang. Untuk mengubahnya, edit dua angka di `js/app.js`: `const SHUF=3000,REVL=3000,PAUSE=2000;` (milidetik; PAUSE = jeda sebelum layar Selamat). Gambar hadiah ditampilkan besar saat mengacak dan saat pemenang muncul.
+Animasi mulai langsung saat tombol Mulai Pengundian ditekan; pemilihan pemenang di server berjalan bersamaan dengan animasi (tidak ada jeda tunggu lagi). Durasi sekarang 3 detik mengacak + 5,5 detik menampilkan angka pemenang satu per satu. Untuk mengubahnya, edit dua angka di `js/app.js`: `const SHUF=3000,REVL=5500,PAUSE=2000;` (milidetik; SHUF = lama mengacak, REVL = lama angka muncul satu per satu, PAUSE = jeda sebelum layar Selamat). Gambar hadiah ditampilkan besar saat mengacak dan saat pemenang muncul.

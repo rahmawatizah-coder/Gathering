@@ -95,7 +95,7 @@ const pk=id=>{const r=$('pr'),st=r?r.scrollTop:0;pz=id;render();if($('pr'))$('pr
 const bnVal=v=>Math.min(50,Math.max(1,parseInt(v)||1)),bnOf=p=>bnVal(p&&p.bn);
 const setBn=v=>{const p=cur();if(!p)return;p.bn=bnVal(v);save();const b=$('bnb');if(b)b.textContent=bnTxt(p)};
 const bnTxt=p=>{const n=Math.min(bnOf(p),Math.max(1,left(p)));return n>1?'Mulai Pengundian ('+n+' orang sekaligus)':'Mulai Pengundian'};
-const SHUF=3000,REVL=3000,PAUSE=2000; // lama acak angka dan lama menampilkan pemenang, dan jeda sebelum layar Selamat (ms). Ubah di sini untuk mempercepat/memperlambat
+const SHUF=3000,REVL=5500,PAUSE=2000; // lama acak angka dan lama menampilkan pemenang, dan jeda sebelum layar Selamat (ms). Ubah di sini untuk mempercepat/memperlambat
 const pdb=p=>`<div class="pdb">${giftIcon(p)}<b>${esc(p.nama)}</b></div>`;
 const anyNik=()=>(S.people.find(x=>x.nik)||{nik:'000000'}).nik.length;
 async function pickOne(p){let w=null;
