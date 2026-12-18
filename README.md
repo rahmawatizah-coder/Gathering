@@ -129,7 +129,7 @@ Animasi mulai langsung saat tombol Mulai Pengundian ditekan; pemilihan pemenang 
 Tab **Hasil & Data**, tombol **Tambah Data (All Employee + Peserta EmGath)**. Pilih file Excel yang memuat sheet `All Employee` dan `Peserta EmGath`.
 - Daftar yang dibaca adalah sheet **Peserta EmGath** (nama, NIK, departemen). Masa kerja diambil dari Join Date / Service Year di sheet itu, atau dari sheet All Employee jika kosong, atau 0 tahun jika tidak ada di keduanya.
 - Hanya orang yang **belum ada** di database yang ditambahkan. Data lama, status scan, dan pemenang tidak diubah atau dihapus.
-- Peserta tanpa NIK asli diberi NIK dari tulisan di Excel dengan spasi diganti strip: `INTERNSHIP 30` menjadi `INTERNSHIP-30`, `CS 6` menjadi `CS-6`. Baris keluarga (tanpa NIK atau nama bertanda "Family") **tidak ikut dihitung dan tidak ditambahkan**. Internship/CS/Klinik/Security/IT berkategori Non-Employee, jadi hanya masuk kategori yang diatur untuk semua karyawan (Kategori 3).
+- Peserta tanpa NIK angka (Internship, PKL, Magang, CS, IT, Security, Klinik) **tidak ikut ditambahkan**. Baris keluarga (tanpa NIK atau nama bertanda "Family") juga tidak ditambahkan. Untuk menghapus yang sudah terlanjur ada di database, jalankan `hapus-non-karyawan.sql` di Supabase.
 - Setelah selesai, otomatis terunduh `barcode-tambahan-...xlsx` berisi teks barcode (`NIK,Nama`) dan link QR untuk mencetak barcode orang yang baru ditambahkan.
 
 ## Cari peserta yang sudah scan & tambah peserta manual (tab Hasil & Data, Panitia)
