@@ -129,7 +129,7 @@ Animasi mulai langsung saat tombol Mulai Pengundian ditekan; pemilihan pemenang 
 Tab **Hasil & Data**, tombol **Tambah Data (All Employee + Peserta EmGath)**. Pilih file Excel yang memuat sheet `All Employee` dan `Peserta EmGath`.
 - Daftar yang dibaca adalah sheet **Peserta EmGath** (nama, NIK, departemen). Masa kerja diambil dari Join Date / Service Year di sheet itu, atau dari sheet All Employee jika kosong, atau 0 tahun jika tidak ada di keduanya.
 - Hanya orang yang **belum ada** di database yang ditambahkan. Data lama, status scan, dan pemenang tidak diubah atau dihapus.
-- Peserta tanpa NIK angka (Internship, PKL, Magang, CS, IT, Security, Klinik) **tidak ikut ditambahkan**. Baris keluarga (tanpa NIK atau nama bertanda "Family") juga tidak ditambahkan. Untuk menghapus yang sudah terlanjur ada di database, jalankan `hapus-non-karyawan.sql` di Supabase.
+- **Hanya peserta yang punya NIK asli (angka)** yang ditambahkan. Internship, PKL, CS, IT, Klinik, Security, dan baris Family tidak ikut dihitung.
 - Setelah selesai, otomatis terunduh `barcode-tambahan-...xlsx` berisi teks barcode (`NIK,Nama`) dan link QR untuk mencetak barcode orang yang baru ditambahkan.
 
 ## Cari peserta yang sudah scan & tambah peserta manual (tab Hasil & Data, Panitia)
@@ -138,3 +138,12 @@ Tab **Hasil & Data**, tombol **Tambah Data (All Employee + Peserta EmGath)**. Pi
 
 ## Cari peserta yang sudah scan di halaman scan (PIC dan Panitia)
 Di kartu riwayat scan pada halaman scan ada kolom **Cari peserta yang sudah scan**. Ketik minimal 2 huruf nama atau NIK; hasil dicari di database (mencakup scan semua PIC dan Panitia) dan menampilkan siapa yang men-scan beserta tanggal dan jamnya. Kosongkan kolom untuk kembali ke riwayat. PIC hanya melihat nama peserta, NIK, nama pemindai, dan waktu scan.
+
+## Hadiah sama di semua laptop
+Sebelumnya daftar hadiah hanya tersimpan di browser tiap laptop, jadi laptop lain hanya menampilkan 13 hadiah bawaan. Sekarang daftar hadiah (nama, kuota, foto ikon, aturan kategori, jumlah undi sekaligus) disimpan di server (tabel `settings`, key `prizes`) dan otomatis diambil oleh akun Panitia di laptop mana pun.
+- **Langkah sekali saja**: buka web sebagai **Panitia di laptop yang berisi 16 hadiah**, buka tab **Hasil & Data**, kartu **Hadiah (sinkron antar laptop)**, klik **Simpan hadiah laptop ini ke server**. Setelah itu laptop lain akan menampilkan 16 hadiah (otomatis dalam sekitar 12 detik, atau klik **Ambil hadiah dari server**).
+- Setiap perubahan hadiah (tambah, edit, hapus) langsung disimpan ke server. Jika dua laptop mengubah bersamaan, yang terakhir menyimpan yang dipakai.
+- Memerlukan tabel `settings` (sudah ada jika bagian akses web di `supabase.sql` sudah dijalankan).
+
+## Pintasan keyboard
+Di halaman Undian (Panitia), tekan **Spasi** untuk Mulai Pengundian. Tidak aktif saat Anda sedang mengetik di kolom isian atau saat jendela (edit hadiah, animasi, layar pemenang) terbuka.

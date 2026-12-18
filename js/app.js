@@ -6,7 +6,7 @@ const SC={start:'06:00',end:'08:00'}; // jam scan PIC (WIB)
 const K='gv26',$=id=>document.getElementById(id),esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c])),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rn=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch{}
-S=S||{people:[],prizes:[
+const DEFP=[
 {id:1,nama:'MOTOR LISTRIK',merk:'VinFast FELIZ II',kuota:1,img:'🛵',min:null,max:null},
 {id:2,nama:'SEPEDA LISTRIK',merk:'E-bike U*winfly D66A 600W',kuota:1,img:'🚲',min:null,max:null},
 {id:3,nama:'KULKAS',merk:'Kulkas 2 Pintu Aqua',kuota:1,img:'🧊',min:null,max:null},
@@ -20,13 +20,29 @@ S=S||{people:[],prizes:[
 {id:11,nama:'TUMBLER',merk:'Tyeso sport TS01010',kuota:1,img:'🥤',min:null,max:null},
 {id:12,nama:'RICE COOKER',merk:'MIYAKO MCM-508 SBC',kuota:1,img:'🍚',min:null,max:null},
 {id:13,nama:'VOUCHER ALFAMART',merk:'ALFA MART',kuota:1,img:'🎫',min:null,max:null}
-]};
+];
+const sigP=P=>JSON.stringify((P||[]).map(p=>[p.id,p.nama,p.merk,p.kuota,p.img])),DEFSIG=sigP(DEFP);
+S=S||{people:[],prizes:JSON.parse(JSON.stringify(DEFP))};
 // Aturan kategori sekarang melekat di setiap hadiah (Edit Hadiah): kat, min, minOp ('gt' = di atas, 'ge' = minimal), max, perm (karyawan Permanent ikut berapa pun masa kerja).
 // v:2 = aturan baru. Hadiah yang tersimpan di browser dari versi lama dimigrasi sekali di sini.
 const RULE_DEF=id=>id<=6?{kat:1,min:3,minOp:'gt',max:null,perm:true}:id<=12?{kat:2,min:1,minOp:'ge',max:null,perm:false}:{kat:3,min:0,minOp:'ge',max:null,perm:false};
 if(S.v!==2){S.prizes.forEach(p=>{if(p.id>=1&&p.id<=13)Object.assign(p,RULE_DEF(p.id));else{p.kat=p.kat||(p.min!=null&&p.min>3?1:p.min!=null&&p.min>=1?2:3);p.minOp=p.minOp||'ge';p.perm=!!p.perm}});S.v=2;try{localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}))}catch{}}
 S.people=[];S.stats=null;S.loaded=false;
-const save=()=>localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}))}catch{}pushPrizes()};
+/* ---- Hadiah disimpan di server agar sama di semua laptop (sebelumnya hanya di browser masing-masing) ---- */
+let PTS='',pushT=0,dirty=false,pulling=false;try{PTS=localStorage.gv26pts||''}catch{}
+function pushPrizes(now){clearTimeout(pushT);if(typeof U==='undefined'||!U||U.r!='panitia')return;dirty=true;
+ const go=async()=>{try{const r=await api('setprizes',{prizes:S.prizes});PTS=String(r.ts);try{localStorage.gv26pts=PTS}catch{}dirty=false;const e=$('psy');if(e)e.textContent='Tersimpan di server ('+r.n+' hadiah).';return r}catch(e){dirty=false;toast('Hadiah belum tersimpan ke server: '+e.message)}};
+ if(now)return go();pushT=setTimeout(go,700)}
+async function pullPrizes(force){if(pulling||dirty||!U||U.r!='panitia')return;pulling=true;
+ try{const r=await api('getprizes',{since:force?'':PTS});if(r.same)return;
+  if(!r.prizes){if(force||sigP(S.prizes)!==DEFSIG)await pushPrizes(true);return}
+  PTS=String(r.ts);try{localStorage.gv26pts=PTS}catch{}
+  if(JSON.stringify(r.prizes)===JSON.stringify(S.prizes))return;
+  S.prizes=r.prizes;try{localStorage.setItem(K,JSON.stringify({v:2,prizes:S.prizes}))}catch{}
+  if(force)toast('Hadiah diambil dari server ('+S.prizes.length+' hadiah)');
+  const ov=$('ov');if(!busy&&!(ov&&ov.className.includes('show'))&&(V=='draw'||V=='data'))renderView()}
+ catch(e){if(force)toast(e.message)}finally{pulling=false}}
 let U=null;try{U=JSON.parse(sessionStorage.gv)}catch{}
 let V=U?(U.r=='pic'?'scan':'draw'):'home',busy=false,pz=null,cam=null,camOn=false,H=[],cfOn=false,q='',lc='',lt=0,gate='',pend=null,sending=false,qh='';
 const DEV=(()=>{let d='';try{d=localStorage.gvdev||''}catch{}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');try{localStorage.gvdev=d}catch{}}return d})();
@@ -46,7 +62,7 @@ if(j.locked&&U){ACC.mode='locked';ACC.msg=j.error||ACC.msg;out();throw Error(j.e
 if(j.closed&&U&&U.r=='pic'){ACC.mode='closed';ACC.msg=j.error||ACC.msg;pend=null;renderView();throw Error(j.error||'Web ditutup')}
 if(!r.ok)throw Error(j.error||'Server error '+r.status);return j}
 let syncErr=false;
-async function refresh(){if(!U)return;try{if(U.r=='panitia'){if(V=='scan')S.sc=await api('scans');else S.people=(await api('list')).people}else{S.mine=await api('mine')}syncErr=false;const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
+async function refresh(){if(!U)return;try{if(U.r=='panitia'){if(V=='scan')S.sc=await api('scans');else S.people=(await api('list')).people}else{S.mine=await api('mine')}syncErr=false;if(U.r=='panitia')pullPrizes();const first=!S.loaded;S.loaded=true;if(first&&V!='scan'&&!busy)renderView();else paint()}catch(e){if(!syncErr&&U)toast(e.message);syncErr=true}}
 const cnt=()=>U&&U.r=='pic'?{in:(S.mine||{}).count||0,total:0}:V=='scan'?{in:(S.sc||{}).scanned||0,total:(S.sc||{}).total||0}:{in:S.people.filter(x=>x.in).length,total:S.people.length};
 const histHtml=()=>{const pic=U&&U.r=='pic',L=pic?((S.mine||{}).list||[]):((S.sc||{}).list||[]);return L.map(x=>`<li><span>${esc(x.nama)} · ${esc(x.nik)}${pic?'':`<br><small class="m">oleh ${esc(byName(x.by))}</small>`}</span><span class="m">${x.inAt?fT(x.inAt):''}</span></li>`).join('')||'<li><span class="m">Belum ada hasil scan.</span></li>'};
 const whT=W=>`<table><tr><th>Nama</th><th>NIK</th><th>Hadiah</th><th>Tanggal</th><th>Waktu</th></tr>${W.slice(0,5).map(rowH).join('')||'<tr><td colspan=5 class="m">Belum ada pemenang.</td></tr>'}</table>`;
@@ -94,7 +110,7 @@ const pk=id=>{const r=$('pr'),st=r?r.scrollTop:0;pz=id;render();if($('pr'))$('pr
 
 const bnVal=v=>Math.min(50,Math.max(1,parseInt(v)||1)),bnOf=p=>bnVal(p&&p.bn);
 const setBn=v=>{const p=cur();if(!p)return;p.bn=bnVal(v);save();const b=$('bnb');if(b)b.textContent=bnTxt(p)};
-const bnTxt=p=>{const n=Math.min(bnOf(p),Math.max(1,left(p)));return n>1?'Mulai Pengundian ('+n+' orang sekaligus)':'Mulai Pengundian'};
+const bnTxt=p=>{const n=Math.min(bnOf(p),Math.max(1,left(p)));return n>1?'Mulai Pengundian ('+n+' orang sekaligus, Spasi)':'Mulai Pengundian (Spasi)'};
 const SHUF=3000,REVL=5500,PAUSE=2000; // lama acak angka dan lama menampilkan pemenang, dan jeda sebelum layar Selamat (ms). Ubah di sini untuk mempercepat/memperlambat
 const pdb=p=>`<div class="pdb">${giftIcon(p)}<b>${esc(p.nama)}</b></div>`;
 const anyNik=()=>(S.people.find(x=>x.nik)||{nik:'000000'}).nik.length;
@@ -247,6 +263,7 @@ function ssrR(){const el=$('ssr');if(!el)return;const A=S.people.filter(x=>x.in&
  const L=q?A.filter(x=>{const w=whoScan(x);return hit(x.nama+' '+x.nik+' '+x.bc+' '+w.n+' '+w.role,q)}):A,show=L.slice(0,50);
  $('ssn').textContent=(q?L.length+' hasil dari ':'')+A.length+' peserta sudah scan'+(L.length>50?'. Menampilkan 50 terbaru, perjelas pencarian untuk melihat yang lain.':'.');
  el.innerHTML=`<table><tr><th>No</th><th>Nama</th><th>NIK</th><th>Di-scan oleh</th><th>Tanggal</th><th>Jam</th><th>Status</th></tr>${show.map((x,i)=>{const w=whoScan(x);return`<tr><td>${i+1}</td><td>${esc(x.nama)}</td><td class="mo">${esc(x.nik)}</td><td>${esc(w.role)}: ${esc(w.n)}</td><td>${fD(x.inAt)}</td><td class="mo">${fT(x.inAt)}</td><td>${x.win?'🏆 '+esc(pn(x.pid)):'Sudah scan'}</td></tr>`}).join('')||`<tr><td colspan=7 class="m">${q?'Tidak ada peserta sudah-scan yang cocok.':'Belum ada yang scan.'}</td></tr>`}</table>`}
+const prizeSyncHtml=()=>`<div class="card" id="ps"><div class="ph"><h3>🎁 Hadiah (sinkron antar laptop)</h3></div><p class="m">Daftar hadiah sekarang disimpan di server sehingga sama di semua laptop. Hadiah di laptop ini: <b>${S.prizes.length}</b>.</p><div class="bs"><button class="btn" onclick="pushPrizes(true).then(r=>r&&toast('Hadiah laptop ini disimpan ke server'))">⬆ Simpan hadiah laptop ini ke server</button><button class="btn" onclick="pullPrizes(true)">⬇ Ambil hadiah dari server</button></div><p class="m" id="psy"></p></div>`;
 /* ---------- Tambah peserta manual ---------- */
 const addManHtml=()=>`<div class="card" id="am"><div class="ph"><h3>➕ Tambah Peserta Manual</h3></div><form onsubmit="return addMan(event)"><div class="f"><label>Nama</label><input id="mnama" maxlength="200" required></div><div class="f"><label>NIK (tanpa spasi)</label><input id="mnik" maxlength="40" required></div><div class="f"><label>Masa kerja (tahun, boleh desimal, mis. 2.5)</label><input id="mmk" type="number" min="0" max="60" step="0.01" value="0" required></div><div class="f"><label>Category</label><select id="mcat"><option>Permanent</option><option>Contract</option><option>Non-Employee</option></select></div><div class="f"><label>Departemen (opsional)</label><input id="mdept" maxlength="80"></div><button class="btn g">Tambah Peserta</button><p class="m" id="mres"></p></form></div>`;
 async function addMan(e){e.preventDefault();const nama=$('mnama').value.replace(/\s+/g,' ').trim(),nik=$('mnik').value.trim(),mk=+$('mmk').value;
@@ -258,7 +275,7 @@ async function addMan(e){e.preventDefault();const nama=$('mnama').value.replace(
   await refresh();const t=nik+','+nama;renderView();$('mres').innerHTML=`✅ ${esc(nama)} ditambahkan. Teks barcode: <b class="mo">${esc(t)}</b> · <a href="https://quickchart.io/qr?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" style="color:var(--g)">buka QR Code</a>`;toast('Peserta ditambahkan')}
  catch(x){toast(x.message||'Gagal menambahkan.')}return false}
 function dataV(){const W=S.people.filter(x=>x.win).sort((a,b)=>a.at<b.at?-1:1);
-return hdr('data')+accHtml()+ssHtml()+addManHtml()+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp('pic')">⬇ Export Data PIC</button><button class="btn" onclick="exp('all')">⬇ Export Keseluruhan</button><button class="btn" onclick="rst('win')">Reset Pemenang</button><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><input type="search" id="qh" class="sq" placeholder="Cari nama pemenang (atau NIK / hadiah)" value="${esc(qh)}" oninput="qh=this.value;PG.hs.p=0;hwr()" autocomplete="off"><div id="hwp"></div><div class="tw" id="hw"></div><p class="m">Tanggal dan jam dalam WIB. Export Data PIC: Rekap PIC, lalu satu sheet untuk setiap PIC berisi daftar orang yang di-scan. Export Keseluruhan: Pemenang, Rekap PIC, dan Semua Scan (nama PIC, tanggal, jam, peserta).</p></div>
+return hdr('data')+accHtml()+ssHtml()+addManHtml()+prizeSyncHtml()+`<div class="card" id="hasil"><div class="ph"><h3>Hasil Pengundian</h3><div class="bs"><button class="btn" onclick="exp('pic')">⬇ Export Data PIC</button><button class="btn" onclick="exp('all')">⬇ Export Keseluruhan</button><button class="btn" onclick="rst('win')">Reset Pemenang</button><button class="btn r" onclick="rst('scan')">Hapus Riwayat Scan</button><button class="btn r" onclick="rst('db')">Hapus Database</button></div></div><input type="search" id="qh" class="sq" placeholder="Cari nama pemenang (atau NIK / hadiah)" value="${esc(qh)}" oninput="qh=this.value;PG.hs.p=0;hwr()" autocomplete="off"><div id="hwp"></div><div class="tw" id="hw"></div><p class="m">Tanggal dan jam dalam WIB. Export Data PIC: Rekap PIC, lalu satu sheet untuk setiap PIC berisi daftar orang yang di-scan. Export Keseluruhan: Pemenang, Rekap PIC, dan Semua Scan (nama PIC, tanggal, jam, peserta).</p></div>
 <div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Hadiah <small class="m">(${S.prizes.length})</small></h3><div class="pls">${S.prizes.map(x=>`<div class="pl"><span>${giftIcon(x)}</span><div><b>${esc(x.nama)}</b><br><small class="m">${esc(x.merk||'')}</small><br><small class="m">Terundi ${S.people.filter(y=>y.win&&y.pid==x.id).length} dari ${x.kuota}</small><br><small class="m">${prizeCategory(x)}: ${esc(ruleText(x))}</small></div><button class="btn" onclick="ep(${x.id})">Edit</button><button class="btn r" onclick="dp(${x.id})">Hapus</button></div>`).join('')||'<p class="m">Belum ada hadiah.</p>'}</div>
 <form class="fg" onsubmit="return ap(event)"><div class="f"><label>Nama hadiah</label><input id="pn" maxlength="60" required placeholder="mis. Headphone"></div><div class="f"><label>Merek / tipe barang</label><input id="pmerk" maxlength="120" placeholder="Merek / tipe hadiah"></div><div><label>Jumlah</label><input id="pk" type="number" min="1" value="1" required></div><div><label>Ikon</label><select id="pi">${['📱','🚲','📺','💻','🎧','🎫','🧊','🎁'].map(e=>`<option>${e}</option>`).join('')}</select><input id="pimg" type="file" accept="image/*" style="margin-top:6px" onchange="readPrizeImage(this,'new')"><small class="m">Opsional: unggah foto ikon hadiah</small></div><div><label>Masa kerja min (tahun, opsional)</label><input id="pmin" type="number" step=".5" min="0"></div><div><label>Masa kerja maks (opsional, kurang dari)</label><input id="pmax" type="number" step=".5" min="0"></div><div><label>Batas minimum</label><select id="pop"><option value="ge">Minimal (termasuk angka ini)</option><option value="gt">Di atas (tidak termasuk)</option></select></div><div><label>Kategori hadiah</label><select id="pkat"><option value="1">Kategori 1</option><option value="2">Kategori 2</option><option value="3" selected>Kategori 3</option></select></div><div class="f"><label><input type="checkbox" id="pperm" style="width:auto;margin-right:8px">Karyawan Permanent ikut berapa pun masa kerja</label></div><div class="f"><label>Undi sekaligus (jumlah pemenang sekali undi, 1 = satu per satu)</label><input id="pbn" type="number" min="1" max="50" value="1"></div><div class="f"><button class="btn g">Tambah hadiah</button></div></form></div>
 <div class="card"><h3>Data Peserta</h3><p class="m">Impor file Excel (.xlsx/.xls) atau CSV. Sistem membaca sheet pertama dan mengenali kolom nama, NIK, ID/barcode, status karyawan, serta masa kerja atau tanggal masuk. Kolom Employee, Status, dan Category wajib tersedia. Hanya baris dengan Employee = Employee, Status = Aktif, serta Category = Permanent atau Contract yang diproses. Kategori hadiah diatur di <b>Edit Hadiah</b> (kategori, rentang masa kerja, dan opsi karyawan Permanent). Saat ini: ${catList().map(k=>'Kategori '+k+' = '+esc(catTxt(k))).join('; ')}. Satu peserta bisa berhak atas lebih dari satu kategori, tetapi hanya bisa menang satu kali.</p><div class="bs"><label class="btn g">Impor Excel Data Karyawan<input type="file" accept=".xlsx,.xls,.csv,.txt" hidden onchange="imp(this)"></label><label class="btn">Tambah Data (All Employee + Peserta EmGath)<input type="file" accept=".xlsx,.xls" hidden onchange="impAdd(this)"></label><button class="btn" onclick="demo()">Isi data demo (300)</button><button class="btn r" onclick="clearExcelData()">Hapus seluruh data Excel</button><button class="btn r" onclick="rst('all')">Reset keseluruhan</button></div><p class="m" style="margin-top:12px">Excel berisi seluruh data karyawan, masa kerja, status scan/pemenang, serta kategori hadiah yang memenuhi syarat.</p></div></div>
@@ -423,8 +440,9 @@ function buildAddRows(allRows,pesRows){
   const nama=String(r[P.nama]??'').replace(/\s+/g,' ').trim();if(!nama)continue;st.baris++;
   const raw=String(r[P.nik]??'').trim();let nik,cat,type;const e=emp.get(raw);
   if(!raw||/\bfamily\b/i.test(nama)){st.baris--;st.keluarga++;continue} // keluarga (tanpa NIK / bertanda Family) tidak ikut dihitung
+  if(!/^\d+$/.test(raw)){st.baris--;st.nonKaryawan++;continue} // hanya yang punya NIK asli (angka); Internship/PKL/CS/IT/Klinik/Security tidak ikut
   else if(/^\d+$/.test(raw)){nik=raw;cat=e?e.category:'';type='karyawan'}
-  else{st.baris--;st.nonKaryawan++;continue} // Internship/PKL/Magang/CS/IT/Security/Klinik (tanpa NIK angka) tidak ikut ditambahkan
+  else{nik=raw.toUpperCase().replace(/\s+/g,'-').replace(/[^\w.\-]/g,'');cat='Non-Employee';type='nonKaryawan'}
   if(!nik||seen.has(nik)){st.dobel++;continue}seen.add(nik);
   let mk=P.join>=0?tenureFromDate(r[P.join]):null;if(mk==null&&P.svc>=0)mk=parseServiceYear(r[P.svc]);if(mk==null&&e)mk=e.mk;if(mk==null||!Number.isFinite(mk))mk=0;
   const join=P.join>=0&&r[P.join]?ds(r[P.join]):(e?e.join:'');
@@ -438,7 +456,7 @@ function impAdd(i){const f=i.files[0];if(!f)return;const run=()=>{const r=new Fi
   const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});
   const {incoming,stats}=buildAddRows(g(a),g(p));const have=new Set(S.people.map(x=>x.bc)),fresh=incoming.filter(x=>!have.has(x.bc));
   addPend=fresh;const o=$('ov');o.className='ov show';
-  o.innerHTML=`<div class="lc"><h2>Tambah Data Peserta</h2><p class="m">Peserta EmGath dibaca: <b>${stats.baris}</b> orang (${stats.karyawan} ber-NIK). Tidak ikut ditambahkan: ${stats.nonKaryawan} Internship/PKL/Magang/CS/IT/Security/Klinik dan ${stats.keluarga} baris keluarga (Family).</p><p class="m">Sudah ada di database (dilewati): <b>${incoming.length-fresh.length}</b>. <b>Akan ditambahkan: ${fresh.length}</b> orang. Data lama, status scan, dan pemenang tidak diubah.</p><div class="bs"><button class="btn g" ${fresh.length?'':'disabled'} onclick="impAddGo()">Tambahkan ${fresh.length} orang</button><button class="btn" onclick="$('ov').className='ov'">Batal</button></div></div>`}
+  o.innerHTML=`<div class="lc"><h2>Tambah Data Peserta</h2><p class="m">Peserta EmGath ber-NIK: <b>${stats.baris}</b> orang. Dilewati: ${stats.nonKaryawan} Internship/PKL/CS/IT/Klinik/Security (tanpa NIK) dan ${stats.keluarga} baris Family.</p><p class="m">Sudah ada di database (dilewati): <b>${incoming.length-fresh.length}</b>. <b>Akan ditambahkan: ${fresh.length}</b> orang. Data lama, status scan, dan pemenang tidak diubah.</p><div class="bs"><button class="btn g" ${fresh.length?'':'disabled'} onclick="impAddGo()">Tambahkan ${fresh.length} orang</button><button class="btn" onclick="$('ov').className='ov'">Batal</button></div></div>`}
   catch(e){toast(e.message||'Gagal membaca file.')}finally{i.value=''}};r.readAsArrayBuffer(f)};
  if(typeof XLSX==='undefined')loadXLSX().then(run).catch(e=>{toast(e.message);i.value=''});else run()}
 async function impAddGo(){const L=addPend||[];addPend=null;$('ov').className='ov';if(!L.length)return;
@@ -457,3 +475,10 @@ async function unl(code){try{const r=await api('unlock',{code});if(r.ok){Object.
  const o=$('ov');o.className='ov show';o.innerHTML=`<form class="lc" onsubmit="return unf(event)"><h2>Buka Kunci</h2><label>Kode</label><input id="uc" type="password" autocomplete="off" required><div class="err" id="ue">${esc(r.error||'')}</div><button class="btn g">Buka</button><button type="button" class="btn" onclick="$('ov').className='ov'">Batal</button></form>`;$('uc').focus()}
  catch(e){toast(e.message)}}
 function unf(e){e.preventDefault();unl($('uc').value);return false}
+
+/* Tombol Spasi di keyboard = Mulai Pengundian (halaman Undian, Panitia). Tidak aktif saat mengetik di kolom isian atau saat jendela lain terbuka. */
+document.addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+ if(!U||U.r!='panitia'||V!='draw'||busy)return;const t=e.target,tag=t&&t.tagName;
+ if(tag=='INPUT'||tag=='TEXTAREA'||tag=='SELECT'||(t&&t.isContentEditable))return;
+ const ov=$('ov');if(ov&&ov.className.includes('show'))return;
+ e.preventDefault();draw()});

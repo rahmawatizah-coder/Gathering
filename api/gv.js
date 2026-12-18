@@ -210,6 +210,32 @@ async function route(b) {
       return { inserted: out.length };
     }
 
+    case 'getprizes': { // Panitia: daftar hadiah bersama (sama di semua laptop)
+      needPanitia();
+      let v = null;
+      try { const r = await sb('settings?key=eq.prizes&select=value&limit=1'); v = r && r[0] ? JSON.parse(r[0].value) : null; }
+      catch { throw err(500, 'Tabel settings belum ada di Supabase. Jalankan bagian settings di supabase.sql.'); }
+      if (!v || !Array.isArray(v.prizes)) return { prizes: null };
+      if (b.since && String(b.since) === String(v.ts)) return { same: true, ts: v.ts };
+      return { prizes: v.prizes, ts: v.ts };
+    }
+
+    case 'setprizes': { // Panitia: simpan daftar hadiah (menggantikan yang lama)
+      needPanitia();
+      if (!Array.isArray(b.prizes) || b.prizes.length < 1 || b.prizes.length > 100) throw err(400, 'Daftar hadiah tidak valid');
+      const num = (x, d = null) => (x === null || x === undefined || x === '' || !Number.isFinite(Number(x))) ? d : Number(x);
+      const prizes = b.prizes.map(p => ({
+        id: num(p.id, 0), nama: String(p.nama || '').slice(0, 120), merk: String(p.merk || '').slice(0, 200), kuota: Math.max(1, num(p.kuota, 1)),
+        img: String(p.img || '').slice(0, 300000), min: num(p.min), max: num(p.max), minOp: p.minOp === 'gt' ? 'gt' : 'ge',
+        kat: num(p.kat, 3), perm: !!p.perm, bn: Math.min(50, Math.max(1, num(p.bn, 1)))
+      })).filter(p => p.id && p.nama);
+      if (!prizes.length) throw err(400, 'Daftar hadiah kosong');
+      const ts = Date.now();
+      try { await sb('settings?on_conflict=key', { method: 'POST', body: { key: 'prizes', value: JSON.stringify({ ts, prizes }) }, prefer: 'resolution=merge-duplicates,return=minimal' }); }
+      catch { throw err(500, 'Tabel settings belum ada di Supabase. Jalankan bagian settings di supabase.sql.'); }
+      return { ts, n: prizes.length };
+    }
+
     case 'setaccess': {
       needPanitia();
       const mode = ['auto', 'open', 'closed', 'locked'].includes(b.mode) ? b.mode : null;
