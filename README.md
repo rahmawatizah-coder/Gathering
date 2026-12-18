@@ -147,3 +147,6 @@ Sebelumnya daftar hadiah hanya tersimpan di browser tiap laptop, jadi laptop lai
 
 ## Pintasan keyboard
 Di halaman Undian (Panitia), tekan **Spasi** untuk Mulai Pengundian. Tidak aktif saat Anda sedang mengetik di kolom isian atau saat jendela (edit hadiah, animasi, layar pemenang) terbuka.
+
+## Reset pemenang terpilih
+Tombol Reset Pemenang (keseluruhan) diganti **Reset Pemenang Terpilih**: centang pemenang di tabel Hasil Pengundian (kotak di header memilih semua di halaman itu), klik tombolnya, lalu ketik RESET. Hanya pemenang yang dicentang yang dikembalikan ke kuota; status scan mereka tetap sehingga bisa terpilih lagi. Untuk mengosongkan semua pemenang sekaligus, centang kotak di header tabel pada setiap halaman, atau gunakan Hapus Database.

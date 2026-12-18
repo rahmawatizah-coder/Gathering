@@ -250,7 +250,13 @@ async function route(b) {
       needPanitia();
       const clearWin = { won: false, won_at: null, prize_id: null }, clearScan = { scanned: false, scanned_at: null, scanned_by: null };
       const all = 'people?bc=neq.__none__';
-      if (b.kind === 'win') await sb('people?won=eq.true', { method: 'PATCH', body: clearWin, prefer: 'return=minimal' });
+      if (b.kind === 'winners') { // reset pemenang TERPILIH saja (status scan tetap)
+        const ids = (Array.isArray(b.bcs) ? b.bcs : []).map(x => String(x)).filter(x => SAFE.test(x)).slice(0, 500);
+        if (!ids.length) throw err(400, 'Pilih pemenang yang akan di-reset');
+        await sb(`people?bc=in.(${ids.join(',')})&won=eq.true`, { method: 'PATCH', body: clearWin, prefer: 'return=minimal' });
+        return { ok: true, n: ids.length };
+      }
+      else if (b.kind === 'win') await sb('people?won=eq.true', { method: 'PATCH', body: clearWin, prefer: 'return=minimal' });
       else if (b.kind === 'scan') await sb('people?scanned=eq.true', { method: 'PATCH', body: clearScan, prefer: 'return=minimal' });
       else if (b.kind === 'all') await sb(all, { method: 'PATCH', body: { ...clearWin, ...clearScan }, prefer: 'return=minimal' });
       else if (b.kind === 'db') await sb(all, { method: 'DELETE', prefer: 'return=minimal' });
