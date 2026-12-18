@@ -424,7 +424,7 @@ function buildAddRows(allRows,pesRows){
   const raw=String(r[P.nik]??'').trim();let nik,cat,type;const e=emp.get(raw);
   if(!raw||/\bfamily\b/i.test(nama)){st.baris--;st.keluarga++;continue} // keluarga (tanpa NIK / bertanda Family) tidak ikut dihitung
   else if(/^\d+$/.test(raw)){nik=raw;cat=e?e.category:'';type='karyawan'}
-  else{nik=raw.toUpperCase().replace(/\s+/g,'-').replace(/[^\w.\-]/g,'');cat='Non-Employee';type='nonKaryawan'}
+  else{st.baris--;st.nonKaryawan++;continue} // Internship/PKL/Magang/CS/IT/Security/Klinik (tanpa NIK angka) tidak ikut ditambahkan
   if(!nik||seen.has(nik)){st.dobel++;continue}seen.add(nik);
   let mk=P.join>=0?tenureFromDate(r[P.join]):null;if(mk==null&&P.svc>=0)mk=parseServiceYear(r[P.svc]);if(mk==null&&e)mk=e.mk;if(mk==null||!Number.isFinite(mk))mk=0;
   const join=P.join>=0&&r[P.join]?ds(r[P.join]):(e?e.join:'');
@@ -438,7 +438,7 @@ function impAdd(i){const f=i.files[0];if(!f)return;const run=()=>{const r=new Fi
   const g=n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true});
   const {incoming,stats}=buildAddRows(g(a),g(p));const have=new Set(S.people.map(x=>x.bc)),fresh=incoming.filter(x=>!have.has(x.bc));
   addPend=fresh;const o=$('ov');o.className='ov show';
-  o.innerHTML=`<div class="lc"><h2>Tambah Data Peserta</h2><p class="m">Peserta EmGath dibaca: <b>${stats.baris}</b> orang (${stats.karyawan} ber-NIK, ${stats.nonKaryawan} Internship/CS/Klinik/Security/IT). Baris keluarga (Family) tidak ikut dihitung: ${stats.keluarga} baris dilewati.</p><p class="m">Sudah ada di database (dilewati): <b>${incoming.length-fresh.length}</b>. <b>Akan ditambahkan: ${fresh.length}</b> orang. Data lama, status scan, dan pemenang tidak diubah.</p><div class="bs"><button class="btn g" ${fresh.length?'':'disabled'} onclick="impAddGo()">Tambahkan ${fresh.length} orang</button><button class="btn" onclick="$('ov').className='ov'">Batal</button></div></div>`}
+  o.innerHTML=`<div class="lc"><h2>Tambah Data Peserta</h2><p class="m">Peserta EmGath dibaca: <b>${stats.baris}</b> orang (${stats.karyawan} ber-NIK). Tidak ikut ditambahkan: ${stats.nonKaryawan} Internship/PKL/Magang/CS/IT/Security/Klinik dan ${stats.keluarga} baris keluarga (Family).</p><p class="m">Sudah ada di database (dilewati): <b>${incoming.length-fresh.length}</b>. <b>Akan ditambahkan: ${fresh.length}</b> orang. Data lama, status scan, dan pemenang tidak diubah.</p><div class="bs"><button class="btn g" ${fresh.length?'':'disabled'} onclick="impAddGo()">Tambahkan ${fresh.length} orang</button><button class="btn" onclick="$('ov').className='ov'">Batal</button></div></div>`}
   catch(e){toast(e.message||'Gagal membaca file.')}finally{i.value=''}};r.readAsArrayBuffer(f)};
  if(typeof XLSX==='undefined')loadXLSX().then(run).catch(e=>{toast(e.message);i.value=''});else run()}
 async function impAddGo(){const L=addPend||[];addPend=null;$('ov').className='ov';if(!L.length)return;
