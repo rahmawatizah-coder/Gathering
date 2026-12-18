@@ -150,3 +150,6 @@ Di halaman Undian (Panitia), tekan **Spasi** untuk Mulai Pengundian. Tidak aktif
 
 ## Reset pemenang terpilih
 Tombol Reset Pemenang (keseluruhan) diganti **Reset Pemenang Terpilih**: centang pemenang di tabel Hasil Pengundian (kotak di header memilih semua di halaman itu), klik tombolnya, lalu ketik RESET. Hanya pemenang yang dicentang yang dikembalikan ke kuota; status scan mereka tetap sehingga bisa terpilih lagi. Untuk mengosongkan semua pemenang sekaligus, centang kotak di header tabel pada setiap halaman, atau gunakan Hapus Database.
+
+## Halaman pada pencarian peserta yang sudah scan
+Kedua tabel pencarian (kartu di tab Hasil & Data dan kolom cari di halaman scan) menampilkan 50 peserta per halaman dengan tombol **Sebelumnya** dan **Berikutnya**.

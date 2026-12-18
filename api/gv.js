@@ -175,8 +175,9 @@ async function route(b) {
       const q = String(b.q ?? '').replace(/[^\p{L}\p{N} .\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (q.length < 2) return { list: [] };
       const pat = '*' + q.replace(/ /g, '*') + '*';
-      const rows = await sb(`people?select=*&scanned=eq.true&or=(nama.ilike.${enc(pat)},nik.ilike.${enc(pat)})&order=scanned_at.desc&limit=30`);
-      return { list: (rows || []).map(r => ({ nama: r.nama, nik: r.nik, inAt: r.scanned_at, by: String(r.scanned_by || '').split('#')[0] })) };
+      const off = Math.min(5000, Math.max(0, parseInt(b.offset, 10) || 0));
+      const rows = (await sb(`people?select=*&scanned=eq.true&or=(nama.ilike.${enc(pat)},nik.ilike.${enc(pat)})&order=scanned_at.desc&limit=51&offset=${off}`)) || [];
+      return { more: rows.length > 50, list: rows.slice(0, 50).map(r => ({ nama: r.nama, nik: r.nik, inAt: r.scanned_at, by: String(r.scanned_by || '').split('#')[0] })) };
     }
 
     case 'scans': { // Panitia: semua hasil scan dari semua perangkat
