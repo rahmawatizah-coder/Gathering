@@ -135,3 +135,6 @@ Tab **Hasil & Data**, tombol **Tambah Data (All Employee + Peserta EmGath)**. Pi
 ## Cari peserta yang sudah scan & tambah peserta manual (tab Hasil & Data, Panitia)
 - **Cari Peserta yang Sudah Scan**: ketik nama atau NIK peserta, atau nama PIC (misalnya `Committee`). Hasil menampilkan siapa yang men-scan (PIC atau Panitia), tanggal, jam, dan apakah peserta itu sudah menang. Daftar ikut ter-update otomatis.
 - **Tambah Peserta Manual**: isi nama, NIK (tanpa spasi), masa kerja (tahun), dan category. NIK yang sudah ada ditolak. Setelah berhasil muncul teks barcode (`NIK,Nama`) dan link QR Code untuk dicetak.
+
+## Cari peserta yang sudah scan di halaman scan (PIC dan Panitia)
+Di kartu riwayat scan pada halaman scan ada kolom **Cari peserta yang sudah scan**. Ketik minimal 2 huruf nama atau NIK; hasil dicari di database (mencakup scan semua PIC dan Panitia) dan menampilkan siapa yang men-scan beserta tanggal dan jamnya. Kosongkan kolom untuk kembali ke riwayat. PIC hanya melihat nama peserta, NIK, nama pemindai, dan waktu scan.

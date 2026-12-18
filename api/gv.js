@@ -171,6 +171,14 @@ async function route(b) {
       return { count: n, list: (rows || []).map(view) };
     }
 
+    case 'searchscan': { // PIC dan Panitia: cari peserta yang SUDAH scan (nama/NIK), siapa pun pemindainya
+      const q = String(b.q ?? '').replace(/[^\p{L}\p{N} .\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (q.length < 2) return { list: [] };
+      const pat = '*' + q.replace(/ /g, '*') + '*';
+      const rows = await sb(`people?select=*&scanned=eq.true&or=(nama.ilike.${enc(pat)},nik.ilike.${enc(pat)})&order=scanned_at.desc&limit=30`);
+      return { list: (rows || []).map(r => ({ nama: r.nama, nik: r.nik, inAt: r.scanned_at, by: String(r.scanned_by || '').split('#')[0] })) };
+    }
+
     case 'scans': { // Panitia: semua hasil scan dari semua perangkat
       needPanitia();
       const [rows, total, scanned] = await Promise.all([sb('people?select=*&scanned=eq.true&order=scanned_at.desc&limit=60'), count(''), count('&scanned=eq.true')]);
