@@ -190,10 +190,15 @@ async function route(b) {
       needPanitia();
       const rows = Array.isArray(b.rows) ? b.rows : [];
       if (rows.length > 1000) throw err(400, 'Terlalu banyak baris dalam satu permintaan');
-      if (b.first) await sb('people?bc=neq.__none__', { method: 'DELETE', prefer: 'return=minimal' });
-      const seen = new Set(), out = [];
-      for (const r of rows) { const bc = String(r.bc ?? '').trim(); if (!bc || seen.has(bc)) continue; seen.add(bc); out.push(toDb(r, bc)); }
-      if (out.length) await sb('people', { method: 'POST', body: out, prefer: 'resolution=merge-duplicates,return=minimal' });
+      const add = b.mode === 'add'; // mode tambah: tidak menghapus apa pun, hanya menambah orang yang BELUM ada (status scan/pemenang yang lama aman)
+      if (b.first && !add) await sb('people?bc=neq.__none__', { method: 'DELETE', prefer: 'return=minimal' });
+      const seen = new Set(); let out = [];
+      for (const r of rows) { const bc = String(r.bc ?? '').trim(); if (!bc || seen.has(bc) || (add && !SAFE.test(bc))) continue; seen.add(bc); out.push(toDb(r, bc)); }
+      if (add && out.length) {
+        const have = new Set((await sb(`people?select=bc&bc=in.(${out.map(o => o.bc).join(',')})`)).map(x => x.bc));
+        out = out.filter(o => !have.has(o.bc));
+      }
+      if (out.length) await sb('people', { method: 'POST', body: out, prefer: (add ? 'resolution=ignore-duplicates' : 'resolution=merge-duplicates') + ',return=minimal' });
       return { inserted: out.length };
     }
 

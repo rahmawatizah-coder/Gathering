@@ -119,3 +119,19 @@ Setelah terbuka, web masuk mode Otomatis (PIC hanya 06.00 - 08.00 WIB; pilih **B
 
 ## Kecepatan undian
 Animasi mulai langsung saat tombol Mulai Pengundian ditekan; pemilihan pemenang di server berjalan bersamaan dengan animasi (tidak ada jeda tunggu lagi). Durasi sekarang 3 detik mengacak + 5,5 detik menampilkan angka pemenang satu per satu. Untuk mengubahnya, edit dua angka di `js/app.js`: `const SHUF=3000,REVL=5500,PAUSE=2000;` (milidetik; SHUF = lama mengacak, REVL = lama angka muncul satu per satu, PAUSE = jeda sebelum layar Selamat). Gambar hadiah ditampilkan besar saat mengacak dan saat pemenang muncul.
+
+## Export Excel (tab Hasil & Data)
+- **Export Data PIC**: sheet pertama "Rekap PIC", lalu **satu sheet untuk setiap PIC** (nama sheet = nama PIC) berisi jumlah scan dan daftar orang yang di-scan (nama, NIK, tanggal, jam, perangkat). Scan oleh Panitia masuk sheet "Panitia - nama".
+- **Export Keseluruhan**: sheet "Pemenang" (nama, NIK, hadiah, tanggal, jam), "Rekap PIC", dan "Semua Scan" (seluruh yang sudah scan beserta nama PIC pemindainya).
+- Tanggal dan jam dalam WIB.
+
+## Tambah data peserta tanpa menghapus (All Employee + Peserta EmGath)
+Tab **Hasil & Data**, tombol **Tambah Data (All Employee + Peserta EmGath)**. Pilih file Excel yang memuat sheet `All Employee` dan `Peserta EmGath`.
+- Daftar yang dibaca adalah sheet **Peserta EmGath** (nama, NIK, departemen). Masa kerja diambil dari Join Date / Service Year di sheet itu, atau dari sheet All Employee jika kosong, atau 0 tahun jika tidak ada di keduanya.
+- Hanya orang yang **belum ada** di database yang ditambahkan. Data lama, status scan, dan pemenang tidak diubah atau dihapus.
+- Peserta tanpa NIK asli diberi NIK dari tulisan di Excel dengan spasi diganti strip: `INTERNSHIP 30` menjadi `INTERNSHIP-30`, `CS 6` menjadi `CS-6`. Baris keluarga (tanpa NIK atau nama bertanda "Family") **tidak ikut dihitung dan tidak ditambahkan**. Internship/CS/Klinik/Security/IT berkategori Non-Employee, jadi hanya masuk kategori yang diatur untuk semua karyawan (Kategori 3).
+- Setelah selesai, otomatis terunduh `barcode-tambahan-...xlsx` berisi teks barcode (`NIK,Nama`) dan link QR untuk mencetak barcode orang yang baru ditambahkan.
+
+## Cari peserta yang sudah scan & tambah peserta manual (tab Hasil & Data, Panitia)
+- **Cari Peserta yang Sudah Scan**: ketik nama atau NIK peserta, atau nama PIC (misalnya `Committee`). Hasil menampilkan siapa yang men-scan (PIC atau Panitia), tanggal, jam, dan apakah peserta itu sudah menang. Daftar ikut ter-update otomatis.
+- **Tambah Peserta Manual**: isi nama, NIK (tanpa spasi), masa kerja (tahun), dan category. NIK yang sudah ada ditolak. Setelah berhasil muncul teks barcode (`NIK,Nama`) dan link QR Code untuk dicetak.
